@@ -34,7 +34,7 @@ class NotificationServiceTest {
     void setUp() {
         org.mockito.MockitoAnnotations.openMocks(this);
         lenient().when(ctx.currentWorkspaceId()).thenReturn(WS);
-        service = new NotificationService(notifications, ctx);
+        service = new NotificationService(notifications, ctx, org.mockito.Mockito.mock(UsageAlertService.class));
     }
 
     private static Campaign campaign(Long workspaceId, String name, String subject) {

@@ -30,10 +30,13 @@ public class NotificationService {
 
     private final NotificationRepository notifications;
     private final WorkspaceContext ctx;
+    private final UsageAlertService usageAlerts;
 
-    public NotificationService(NotificationRepository notifications, WorkspaceContext ctx) {
+    public NotificationService(NotificationRepository notifications, WorkspaceContext ctx,
+                               UsageAlertService usageAlerts) {
         this.notifications = notifications;
         this.ctx = ctx;
+        this.usageAlerts = usageAlerts;
     }
 
     /** 워커 경로: 캠페인 발송 완료 — 실패해도 발송 파이프라인을 막지 않는다. */
@@ -48,6 +51,8 @@ public class NotificationService {
         } catch (Exception e) {
             log.error("발송 완료 알림 발행 실패: campaign={}", campaign.getId(), e);
         }
+        // 완료 claim 의 승자만 여기 온다 — 월 한도 안내(80%·100%)도 이 박자에 판정한다
+        usageAlerts.checkAfterCampaign(campaign.getWorkspaceId());
     }
 
     /**

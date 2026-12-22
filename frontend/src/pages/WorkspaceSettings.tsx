@@ -367,6 +367,16 @@ export default function WorkspaceSettings() {
             }} />
           </div>
         )}
+        {workspace?.monthlySendLimit != null && workspace.monthlySent >= workspace.monthlySendLimit * 0.8 && (
+          <div style={{ marginTop: 12, padding: "9px 12px", borderRadius: 8, fontSize: 13, lineHeight: 1.6,
+                        background: workspace.monthlySent >= workspace.monthlySendLimit ? "#fee2e2" : "#fef9c3",
+                        color: workspace.monthlySent >= workspace.monthlySendLimit ? "#7f1d1d" : "#713f12" }}>
+            {workspace.monthlySent >= workspace.monthlySendLimit
+              ? "이번 달 발송 한도에 도달했어요. 새 캠페인 등록이 잠겨 있습니다 — 플랜을 올리면 바로 이어서 보낼 수 있어요. "
+              : `이번 달 발송 한도의 ${Math.floor((workspace.monthlySent / workspace.monthlySendLimit) * 100)}%를 썼어요. 한도에 닿으면 새 캠페인 등록이 잠깁니다. `}
+            <a href="/pricing" style={{ color: "inherit", fontWeight: 700 }}>플랜 비교 보기 →</a>
+          </div>
+        )}
         <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6 }}>
           발송 인프라(SMTP/SES·저장소)는 플랫폼이 제공하고, <b>요금은 이 월 발송량 기준으로 청구</b>됩니다.
           한도에 도달하면 새 캠페인 등록이 잠기고, 진행 중인 캠페인은 끝까지 발송돼요.
