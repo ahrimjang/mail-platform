@@ -26,10 +26,13 @@ public class AuthController {
     private final AuthService authService;
     private final io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset;
     private final io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification;
+    private final io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist;
 
     public AuthController(AuthService authService,
                           io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset,
-                          io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification) {
+                          io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification,
+                          io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist) {
+        this.waitlist = waitlist;
         this.authService = authService;
         this.passwordReset = passwordReset;
         this.emailVerification = emailVerification;
@@ -57,6 +60,20 @@ public class AuthController {
             @RequestBody io.github.ahrimjang.mail.common.PasswordResetConfirm request) {
         passwordReset.confirm(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
+    }
+
+    /** 지금 가입할 수 있는가 — 가입 화면이 가입 폼과 대기 신청 폼 중 하나를 고르는 근거. */
+    @org.springframework.web.bind.annotation.GetMapping("/signup-status")
+    public io.github.ahrimjang.mail.common.SignupStatusView signupStatus() {
+        return new io.github.ahrimjang.mail.common.SignupStatusView(waitlist.isSignupOpen());
+    }
+
+    /** 가입 대기 신청 — 정원 마감 중 이메일을 남긴다. 이미 신청한 주소여도 같은 202. */
+    @PostMapping("/waitlist")
+    public ResponseEntity<Void> joinWaitlist(
+            @RequestBody io.github.ahrimjang.mail.common.WaitlistRequest request) {
+        waitlist.join(request.email());
+        return ResponseEntity.accepted().build();
     }
 
     /** Register a new user and return a freshly issued token. */

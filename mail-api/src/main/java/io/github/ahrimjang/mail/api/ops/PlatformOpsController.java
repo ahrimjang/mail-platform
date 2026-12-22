@@ -89,6 +89,12 @@ public class PlatformOpsController {
         return ops.signals();
     }
 
+    /** 가입 대기 신청 명단 — 정원 마감 중 남긴 이메일, 신청순. */
+    @GetMapping("/waitlist")
+    public List<io.github.ahrimjang.mail.common.OpsWaitlistEntry> waitlist() {
+        return ops.waitlist();
+    }
+
     @GetMapping("/audit")
     public List<OpsAuditEntry> audit(@RequestParam(defaultValue = "100") int limit) {
         return ops.audit(limit);

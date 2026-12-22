@@ -64,12 +64,15 @@ public class PlatformOpsService {
     private final PlatformAuditRepository audit;
     private final NotificationService notifications;
     private final SubscriptionRepository subscriptions;
+    private final io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries;
 
     public PlatformOpsService(WorkspaceContext ctx, WorkspaceRepository workspaces, UserRepository users,
                               CampaignRepository campaigns, MailMessageRepository messages,
                               PlatformAuditRepository audit, NotificationService notifications,
-                              SubscriptionRepository subscriptions) {
+                              SubscriptionRepository subscriptions,
+                              io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries) {
         this.subscriptions = subscriptions;
+        this.waitlistEntries = waitlistEntries;
         this.ctx = ctx;
         this.workspaces = workspaces;
         this.users = users;
@@ -142,6 +145,14 @@ public class PlatformOpsService {
                 messages.countByStatusSince(MessageStatus.SENT, dayAgo),
                 campaigns.countAbortedSince(dayAgo),
                 inFlight, suspended);
+    }
+
+    /** 가입 대기 신청 명단 — 신청순. 정원을 올린 뒤 운영자가 직접 안내한다(자동 발송 없음). */
+    public List<io.github.ahrimjang.mail.common.OpsWaitlistEntry> waitlist() {
+        requireOperator();
+        return waitlistEntries.findAll(1_000).stream()
+                .map(e -> new io.github.ahrimjang.mail.common.OpsWaitlistEntry(e.email(), e.createdAt()))
+                .toList();
     }
 
     public List<OpsAuditEntry> audit(int limit) {

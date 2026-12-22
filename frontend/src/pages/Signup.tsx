@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../outpace/auth";
 import BrandPanel from "../components/BrandPanel";
@@ -14,6 +14,49 @@ export default function Signup() {
   const [agreed, setAgreed] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // 가입 정원 — null 은 아직 모름(가입 폼을 그대로 둔다). false 면 대기 신청 폼으로 바꾼다.
+  const [signupOpen, setSignupOpen] = useState<boolean | null>(null);
+  const [waitEmail, setWaitEmail] = useState("");
+  const [waitDone, setWaitDone] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/auth/signup-status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d) setSignupOpen(!!d.open); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  async function joinWaitlist(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: waitEmail }),
+      });
+      if (res.ok) {
+        setWaitDone(true);
+      } else if (res.status === 429) {
+        setError("요청이 많아요. 잠시 뒤 다시 시도해주세요.");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? "신청에 실패했습니다.");
+        // 그 사이 자리가 났다면 가입 폼으로 되돌린다
+        if (res.status === 409) {
+          fetch("/api/auth/signup-status").then((r) => (r.ok ? r.json() : null))
+            .then((d) => { if (d) setSignupOpen(!!d.open); }).catch(() => {});
+        }
+      }
+    } catch {
+      setError("신청에 실패했습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,6 +95,39 @@ export default function Signup() {
         checks={["카드 등록 없이 무료로 시작", "월 1,000통까지 무료 발송", "5분 만에 발송 환경 구성"]}
       />
       <div className="op-authpane">
+        {signupOpen === false ? (
+        <form className="op-authform" onSubmit={joinWaitlist}>
+          <h2>지금은 가입 정원이 찼어요</h2>
+          <p className="op-sub">
+            베타 기간이라 가입을 순서대로 열고 있어요. 이메일을 남겨 주시면 자리가 날 때 먼저 알려드릴게요.
+          </p>
+          {waitDone ? (
+            <p style={{ fontSize: 14, lineHeight: 1.7, fontWeight: 600 }}>
+              신청이 접수됐어요. 자리가 나면 남겨 주신 주소로 안내 메일을 보내드릴게요.
+            </p>
+          ) : (
+            <>
+              <label className="op-field" style={{ marginBottom: 16 }}>
+                <span className="op-flabel">이메일</span>
+                <input className="op-input" type="email" required value={waitEmail}
+                       onChange={(e) => setWaitEmail(e.target.value)} placeholder="you@acme.io" autoFocus />
+                <span className="op-hint">
+                  가입 안내 한 가지 용도로만 쓰고, 안내 후 또는 요청 시 삭제합니다.{" "}
+                  <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>
+                </span>
+              </label>
+              <button type="submit" className="op-btn op-btn-block" disabled={submitting}>
+                {submitting ? "신청하는 중…" : "자리 나면 알려주세요"}
+              </button>
+            </>
+          )}
+          {error && <p className="error">{error}</p>}
+          <p className="op-switch">
+            이미 계정이 있으신가요?{" "}
+            <a className="op-linkbtn" onClick={() => nav("/login")}>로그인</a>
+          </p>
+        </form>
+        ) : (
         <form className="op-authform" onSubmit={submit}>
           <h2>계정 만들기</h2>
           <p className="op-sub">업무용 이메일로 워크스페이스를 시작하세요.</p>
@@ -103,6 +179,7 @@ export default function Signup() {
             <a className="op-linkbtn" onClick={() => nav("/login")}>로그인</a>
           </p>
         </form>
+        )}
       </div>
     </div>
   );

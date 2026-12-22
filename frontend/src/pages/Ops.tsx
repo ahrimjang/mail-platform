@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsSignalsView, OpsWorkspaceRow } from "../types";
+import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
 } from "../outpace/ops";
@@ -10,11 +10,12 @@ import {
    워크스페이스(정지/플랜) · 캠페인(전 테넌트 검색·중단) · 운영 신호 · 감사 로그.
    권한은 서버가 매 호출 검사(403)하고, 여기서는 403 이면 안내만 띄운다. */
 
-type Tab = "workspaces" | "campaigns" | "signals" | "audit";
+type Tab = "workspaces" | "campaigns" | "signals" | "waitlist" | "audit";
 const TABS: { key: Tab; label: string }[] = [
   { key: "workspaces", label: "워크스페이스" },
   { key: "campaigns", label: "캠페인" },
   { key: "signals", label: "운영 신호" },
+  { key: "waitlist", label: "가입 대기" },
   { key: "audit", label: "감사 로그" },
 ];
 
@@ -58,6 +59,7 @@ export default function Ops() {
       {tab === "workspaces" && <WorkspacesTab onForbidden={() => setForbidden(true)} />}
       {tab === "campaigns" && <CampaignsTab onForbidden={() => setForbidden(true)} />}
       {tab === "signals" && <SignalsTab onForbidden={() => setForbidden(true)} />}
+      {tab === "waitlist" && <WaitlistTab onForbidden={() => setForbidden(true)} />}
       {tab === "audit" && <AuditTab onForbidden={() => setForbidden(true)} />}
     </div>
   );
@@ -264,6 +266,31 @@ function SignalsTab({ onForbidden }: { onForbidden: () => void }) {
         />
       )}
     </>
+  );
+}
+
+/* 가입 대기 — 정원 마감 중 남긴 이메일. 정원을 올린 뒤 이 명단으로 직접 안내한다(자동 발송 없음). */
+function WaitlistTab({ onForbidden }: { onForbidden: () => void }) {
+  const { data, loading } = useOpsFetch<OpsWaitlistEntry[]>("/api/ops/waitlist", onForbidden);
+  const cols = "60px minmax(200px, 1fr) 160px";
+  return (
+    <div className="op-card">
+      <div className="op-list-head">
+        <b>가입 대기 신청 {(data ?? []).length.toLocaleString()}건</b>
+        <span className="faint" style={{ fontSize: 12.5 }}> — 신청순. 정원(APP_BETA_SIGNUP_CAP)을 올린 뒤 위에서부터 안내하세요.</span>
+      </div>
+      <div className="op-thead" style={{ gridTemplateColumns: cols }}>
+        <span>순번</span><span>이메일</span><span>신청 시각</span>
+      </div>
+      {!loading && (data ?? []).length === 0 && <div className="op-import-empty">대기 신청이 없어요.</div>}
+      {(data ?? []).map((w, i) => (
+        <div key={w.email} className="op-trow" style={{ gridTemplateColumns: cols }}>
+          <span className="faint">{i + 1}</span>
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.email}</span>
+          <span className="faint">{fmtDateTime(w.createdAt)}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 

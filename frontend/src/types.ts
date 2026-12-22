@@ -393,6 +393,12 @@ export interface OpsSignalsView {
   suspendedWorkspaces: OpsWorkspaceRow[];
 }
 
+/** 가입 대기 신청 한 줄 (mail-common OpsWaitlistEntry 미러) */
+export interface OpsWaitlistEntry {
+  email: string;
+  createdAt: string;
+}
+
 export interface OpsAuditEntry {
   id: number;
   actorEmail: string;

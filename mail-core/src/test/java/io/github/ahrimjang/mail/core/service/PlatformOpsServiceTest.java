@@ -63,6 +63,7 @@ class PlatformOpsServiceTest {
     @Mock NotificationService notifications;
 
     @Mock io.github.ahrimjang.mail.core.port.SubscriptionRepository subscriptions;
+    @Mock io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries;
     @InjectMocks PlatformOpsService service;
 
     private Workspace ws;
