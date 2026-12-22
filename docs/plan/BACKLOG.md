@@ -24,7 +24,7 @@
 | B-03 | 결제 실패 처리(재시도·유예·강등) | M | 완료 | B-02 |
 | B-04 | 해지·하향 예약, 카드 변경·삭제 | M | 완료 | B-02 |
 | B-05 | 사업자 정보·결제 고지 자리 | S | 대기 | 값은 사용자 제공(자리만 먼저) |
-| B-06 | 검색·AI 유입 기반(경로별 정적 HTML 등) | M | 대기 | — |
+| B-06 | 검색·AI 유입 기반(경로별 정적 HTML 등) | M | 완료(배포 대기) | — |
 | B-07 | 한도 80% 안내(요금제 FAQ 가 이미 약속) | S | 완료(배포 대기) | — |
 | B-08 | 공개 경로 속도 제한 | S | 대기 | — |
 | B-09 | (광고) 표기 자동화 | S~M | 대기 | — |
@@ -144,7 +144,7 @@
   - 하이드레이션 후 화면·라우팅이 지금과 같다(로그인 상태에서 `/` 접근 시 동작 포함).
 - **크기**: M
 - **위험**: 프리렌더 HTML 과 클라이언트 렌더가 어긋나면 깜빡임·경고. 요금 숫자가 `/api/plans` 응답으로 그려지는 부분은 빌드 시점 값이 박히므로, 가격이 바뀌면 재배포가 필요하다는 점을 주석으로 남긴다(`index.html` 의 구조화 데이터와 같은 제약).
-- **완료 메모**:
+- **완료 메모**: 2026-12-22 · `7967be3`. 항목별 — ① 프리렌더: `frontend/scripts/prerender.mjs` 가 `vite build` 뒤에 공개 7개 경로(`/`·`/pricing`·`/guide`·`/developers`·`/signup`·`/privacy`·`/terms`)를 본문 + 경로별 title·description·canonical·OG 로 떠서 `dist/<경로>/index.html` 에 쓴다(새 의존성·런타임 없음 — react-dom/server + vite ssr 빌드). 콘솔 경로의 폴백은 본문 없는 `app.html`(noindex). 화면은 종전대로 createRoot 로 다시 그리므로(hydrate 아님) 불일치 경고가 없다. 로그인 상태로 `/` 에 오면 랜딩이 비치지 않게 그리기 전에 비운다. 요금표는 `Pricing.tsx` 의 `PLAN_FALLBACK` 이 박힌다 — 가격이 바뀌면 그 값과 llms.txt·index.html 구조화 데이터를 같이 고쳐 재배포. ② nginx: 확장자 있는 요청은 없으면 404(`/api/`·`/uploads/` 는 `^~` 로 먼저 잡혀 영향 없음), 텍스트 응답에 `charset utf-8`. ③ `public/llms.txt` — 기획 초안(`content/llms-txt.md`) 그대로. ④ 요금제 페이지에 `FAQPage`(화면에 그려진 FAQ 에서 추출 — 두 벌 관리 없음). `Organization` 은 B-05 값이 없어 넣지 않았다. ⑤ sitemap `lastmod` 는 빌드 날짜. ⑥ robots.txt 에 AI 수집기 허용 블록. ⑦ 소유 확인 메타: GitHub Actions 변수 `GOOGLE_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION` 을 넣으면 다음 배포부터 태그가 들어간다(없으면 태그 없음). 검증: 프론트 이미지를 빌드해 nginx 로 직접 확인 — 7개 경로 각각 제목·canonical·본문, `/pricing` 에 9,900·FAQ 문장·FAQPage, 없는 `.txt`/`.png` 404, `/llms.txt` text/plain; charset=utf-8, `/campaigns` 는 noindex 껍데기 200. **미확인**: 브라우저에서의 실제 화면(로그인 상태 `/` 포함), 구글 리치 결과 테스트, 운영 서버의 TLS 설정 파일(certs/tls.conf)이 같은 스니펫을 쓰는지.
 
 ## B-07. 한도 80% 안내
 
