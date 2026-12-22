@@ -20,9 +20,21 @@ class UploadServiceTest {
 
     @Mock
     private FileStorage storage;
+    @Mock
+    private io.github.ahrimjang.mail.core.port.UploadLedgerRepository ledger;
+    @Mock
+    private PlanLimits planLimits;
+    @Mock
+    private io.github.ahrimjang.mail.core.port.WorkspaceContext ctx;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubWorkspace() {
+        org.mockito.Mockito.lenient().when(ctx.currentWorkspaceId()).thenReturn(7L);
+        org.mockito.Mockito.lenient().when(planLimits.planOf(7L)).thenReturn(io.github.ahrimjang.mail.core.domain.Plan.STARTER);
+    }
 
     private UploadService service() {
-        return new UploadService(storage, BASE_URL);
+        return new UploadService(storage, BASE_URL, ledger, planLimits, ctx);
     }
 
     @Test
@@ -61,5 +73,37 @@ class UploadServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("too large");
         verifyNoInteractions(storage);
+    }
+
+    // ── 워크스페이스 용량 한도 ─────────────────────────────────────────────
+
+    @Test
+    void anUpload_isRecordedInTheWorkspaceLedger() {
+        when(storage.store(eq("png"), any())).thenReturn("abc.png");
+
+        service().storeImage("image/png", new byte[]{1, 2, 3});
+
+        org.mockito.Mockito.verify(ledger).record(7L, "abc.png", 3L);
+    }
+
+    @Test
+    void whenTheWorkspaceQuotaWouldBeExceeded_nothingIsStored() {
+        // 스타터 50MB — 이미 꽉 찬 상태에서 1바이트라도 더는 받지 않는다
+        when(ledger.totalBytes(7L)).thenReturn(50L * 1024 * 1024);
+
+        assertThatThrownBy(() -> service().storeImage("image/png", new byte[]{1}))
+                .isInstanceOf(PlanLimitExceededException.class)
+                .hasMessageContaining("50MB");
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void plansWithoutAQuota_areNotLimited() {
+        when(planLimits.planOf(7L)).thenReturn(io.github.ahrimjang.mail.core.domain.Plan.ENTERPRISE);
+        when(storage.store(eq("png"), any())).thenReturn("abc.png");
+
+        service().storeImage("image/png", new byte[]{1});
+
+        org.mockito.Mockito.verify(ledger, org.mockito.Mockito.never()).totalBytes(any());
     }
 }

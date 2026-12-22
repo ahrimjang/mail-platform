@@ -115,3 +115,9 @@ app:
     # 월 자동 갱신 청구(BillingRenewalScheduler). 실제 카드 청구가 나가므로 기본 꺼짐.
     renewal-enabled: ${APP_BILLING_RENEWAL_ENABLED:false}
     renewal-cron: ${APP_BILLING_RENEWAL_CRON:0 5 9-18 * * *}
+  retention:
+    # 데이터 보존 작업(DataRetentionScheduler) — 보존 기간이 지난 참여 이벤트 원본을 정리한다.
+    # off = 아무것도 안 함 · dry-run = 지울 건수만 로그 · delete = 실제 삭제(되돌릴 수 없다).
+    mode: ${APP_RETENTION_MODE:dry-run}
+    event-months: ${APP_RETENTION_EVENT_MONTHS:13}
+    cron: ${APP_RETENTION_CRON:0 30 4 * * *}

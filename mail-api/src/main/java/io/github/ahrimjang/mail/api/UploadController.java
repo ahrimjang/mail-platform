@@ -35,6 +35,12 @@ public class UploadController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("url", url));
     }
 
+    /** 워크스페이스 이미지 저장 용량 한도 초과 — 플랜을 올리면 해소되는 거부라 409. */
+    @ExceptionHandler(io.github.ahrimjang.mail.core.service.PlanLimitExceededException.class)
+    public ResponseEntity<Map<String, String>> quota(io.github.ahrimjang.mail.core.service.PlanLimitExceededException e) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

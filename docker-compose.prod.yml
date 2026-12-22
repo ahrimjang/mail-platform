@@ -72,6 +72,13 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # 로그 보존을 명시한다(전에는 브로커 기본값에 기대고 있었다). 시간은 기본값과 같은 7일이고,
+      # 용량 상한이 새로 생긴다 — 파티션당 1GB 를 넘으면 7일이 안 돼도 오래된 세그먼트부터 지운다.
+      # 이벤트는 워커가 소비해 DB 에 반영하므로 토픽에는 재처리 여유분만 있으면 된다.
+      # 디스크가 하나뿐이라, 이벤트가 몰려도 Kafka 가 차지하는 양에 천장을 둔다.
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_RETENTION_BYTES: 1073741824
+      KAFKA_LOG_SEGMENT_BYTES: 268435456
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
@@ -209,6 +216,10 @@ services:
       APP_BILLING_RENEWAL_ENABLED: ${APP_BILLING_RENEWAL_ENABLED:-false}
       # 결제 안내 메일의 관리 페이지 링크 — api 와 같은 값
       APP_CONSOLE_URL: ${APP_CONSOLE_URL:-http://localhost}
+      # 데이터 보존 — 13개월 지난 참여 이벤트 원본 정리. 기본은 모의 실행(지울 건수만 로그).
+      # 실제 삭제는 백업을 확인한 뒤 .env 에서 delete 로(되돌릴 수 없다). off 로 끌 수 있다.
+      APP_RETENTION_MODE: ${APP_RETENTION_MODE:-dry-run}
+      APP_RETENTION_EVENT_MONTHS: ${APP_RETENTION_EVENT_MONTHS:-13}
     depends_on:
       postgres:
         condition: service_healthy
