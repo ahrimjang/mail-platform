@@ -63,12 +63,17 @@ class TransactionalServiceTest {
     @Mock
     private SendingSuspensionService suspensionGuard;   // mock 기본 no-op = 정지 아님
 
+    @Mock
+    private PlanLimits planLimits;   // mock 기본 no-op = 한도 여유
+
     private TransactionalService service;
 
     @BeforeEach
     void setUp() {
         // Real renderer on purpose: the contract under test includes actual {{var}} substitution.
-        service = new TransactionalService(templates, campaigns, messages, mailQueue, new TemplateRenderer(), ctx, verification, suspensionGuard);
+        service = new TransactionalService(templates, campaigns, messages, mailQueue, new TemplateRenderer(), ctx, verification, suspensionGuard,
+                planLimits, new TransactionalRateLimiter());
+        org.mockito.Mockito.lenient().when(planLimits.planOf(WS)).thenReturn(io.github.ahrimjang.mail.core.domain.Plan.STARTER);
     }
 
     private void stubPersistenceAssigningIds() {
@@ -160,5 +165,41 @@ class TransactionalServiceTest {
 
         // Recipient validation happens before any repository access.
         verifyNoInteractions(templates, campaigns, messages, mailQueue);
+    }
+
+    @Test
+    void send_toAMistypedOrTestDomain_isRejectedLikeCampaignRegistration() {
+        // 캠페인 등록·CSV 임포트와 같은 검증기를 쓴다 — 대형 도메인 오타는 교정 후보와 함께 거부
+        assertThatThrownBy(() -> service.send(new TransactionalRequest(7L, "user@gmial.com", Map.of())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gmail.com");
+
+        verifyNoInteractions(templates, campaigns, messages, mailQueue);
+    }
+
+    @Test
+    void send_whenTheMonthlyPlanLimitIsReached_isRefusedBeforeAnythingIsQueued() {
+        org.mockito.Mockito.doThrow(new PlanLimitExceededException("이번 달 발송 한도(1,000통)에 도달했습니다."))
+                .when(planLimits).assertCampaignRegistrationAllowed(WS, 1);
+
+        assertThatThrownBy(() -> service.send(new TransactionalRequest(7L, "user@example.com", Map.of())))
+                .isInstanceOf(PlanLimitExceededException.class)
+                .hasMessageContaining("한도");
+
+        verifyNoInteractions(templates, campaigns, messages, mailQueue);
+    }
+
+    @Test
+    void send_isCappedPerMinuteByPlan() {
+        // 스타터 = 5건/초 × 6 = 분당 30건. 31번째 호출은 템플릿 조회 전에 거부된다
+        when(templates.findById(99L)).thenReturn(Optional.empty());
+        for (int i = 0; i < 30; i++) {
+            assertThatThrownBy(() -> service.send(new TransactionalRequest(99L, "user@example.com", Map.of())))
+                    .isInstanceOf(NoSuchElementException.class);
+        }
+
+        assertThatThrownBy(() -> service.send(new TransactionalRequest(99L, "user@example.com", Map.of())))
+                .isInstanceOf(RateLimitExceededException.class)
+                .hasMessageContaining("30");
     }
 }

@@ -48,6 +48,15 @@ public class TransactionalController {
         return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
     }
 
+    /** 분당 호출 상한 초과 — 잠시 뒤 재시도하면 되는 거부라 409 가 아닌 429. */
+    @ExceptionHandler(io.github.ahrimjang.mail.core.service.RateLimitExceededException.class)
+    public ResponseEntity<Map<String, String>> tooMany(
+            io.github.ahrimjang.mail.core.service.RateLimitExceededException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", "60")
+                .body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> conflict(IllegalStateException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
