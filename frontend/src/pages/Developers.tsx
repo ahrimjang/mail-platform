@@ -87,10 +87,12 @@ export default function Developers() {
               <tbody>
                 <Row code name="201" desc='신규 등록 — {"created": true}. 동의 출처가 API 로 기록됩니다' />
                 <Row code name="200" desc='이미 등록된 주소 — {"created": false}. 연락처는 그대로 두고 listId 가 있으면 리스트 가입만 보장(같은 요청을 여러 번 보내도 안전한 멱등 동작)' />
+                <Row code name="202" desc='확인 대기 — {"created": false, "pending": true}. 워크스페이스가 구독 확인 메일(이중 동의)을 켠 경우: 확인 메일을 보냈고, 수신자가 링크를 눌러야 연락처로 등록됩니다. 폼에는 "메일함을 확인해주세요"라고 안내하세요' />
                 <Row code name="400" desc="이메일 형식 오류" />
                 <Row code name="401" desc="API 키 누락·오류 (재발급 후 이전 키 사용 포함)" />
                 <Row code name="404" desc="listId 가 없거나 내 워크스페이스의 리스트가 아님" />
                 <Row code name="409" desc="플랜의 연락처 한도 도달 — 플랜을 올리면 해소" />
+                <Row code name="429" desc="요청이 너무 잦음(IP당 속도 제한) 또는 구독 확인 메일의 시간당 한도 도달 — 잠시 뒤 다시 시도" />
               </tbody>
             </table>
           </div>

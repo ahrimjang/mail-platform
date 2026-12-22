@@ -149,6 +149,45 @@ export default function WorkspaceSettings() {
   // 구독 연동 API 키 — null 은 미발급
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [apiKeyMsg, setApiKeyMsg] = useState<string | null>(null);
+  // 이중 동의 — 켜면 구독 API 로 들어온 주소는 확인 메일의 링크를 눌러야 연락처가 된다
+  const [doubleOptIn, setDoubleOptIn] = useState(false);
+  const [consentMsg, setConsentMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    api("/api/workspace/subscription-settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setDoubleOptIn(!!d.doubleOptIn); })
+      .catch(() => {});
+  }, []);
+
+  async function toggleDoubleOptIn(next: boolean) {
+    setConsentMsg(null);
+    const res = await api("/api/workspace/subscription-settings", {
+      method: "PUT", body: JSON.stringify({ doubleOptIn: next }),
+    });
+    if (res.ok) {
+      setDoubleOptIn(!!(await res.json()).doubleOptIn);
+      setConsentMsg("저장됨");
+    } else {
+      setConsentMsg("저장에 실패했습니다.");
+    }
+  }
+
+  /* 동의 기록 CSV — 인증 헤더가 필요해 링크가 아니라 받아서 내려준다 */
+  async function downloadConsents() {
+    setConsentMsg(null);
+    const res = await api("/api/workspace/consents.csv");
+    if (!res.ok) {
+      setConsentMsg("내보내기에 실패했습니다.");
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "consents.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   // listId 파라미터 안내용 — 이름과 ID 를 카드에서 바로 보여준다
   const [myLists, setMyLists] = useState<{ id: number; name: string }[]>([]);
 
@@ -590,6 +629,25 @@ export default function WorkspaceSettings() {
             {apiKey ? "재발급 (이전 키 즉시 무효)" : "키 발급"}
           </button>
           {apiKeyMsg && <span className="faint" style={{ fontSize: 12.5 }}>{apiKeyMsg}</span>}
+        </div>
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--op-line, #e5e7eb)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 9, cursor: "pointer", fontSize: 13.5 }}>
+            <input type="checkbox" checked={doubleOptIn} style={{ marginTop: 3 }}
+                   onChange={(e) => toggleDoubleOptIn(e.target.checked)} />
+            <span>
+              <b>구독 확인 메일 보내기 (이중 동의)</b>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6, marginTop: 2 }}>
+                켜면 구독 API 로 들어온 새 주소에 확인 메일을 보내고, 수신자가 링크를 눌러야 연락처로 등록됩니다.
+                확인 전에는 어떤 캠페인도 발송되지 않아요. 오타·남의 주소 입력을 걸러 주고, 확인한 시각과 IP 가 동의 증빙으로 남습니다.
+                확인 메일은 월 발송량에 세지 않습니다(시간당 100통까지).
+              </span>
+            </span>
+          </label>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
+            <button className="op-btn op-btn-sm op-btn-ghost" onClick={downloadConsents}>동의 기록 내보내기 (CSV)</button>
+            {consentMsg && <span className="faint" style={{ fontSize: 12.5 }}>{consentMsg}</span>}
+            <span className="faint" style={{ fontSize: 12.5 }}>연락처별 동의 경로·시각과, 구독 API 신청·확인의 시각·IP</span>
+          </div>
         </div>
         {apiKey && (
           <>
