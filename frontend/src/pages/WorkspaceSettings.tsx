@@ -4,6 +4,11 @@ import Portal from "../components/Portal";
 import { useAuth } from "../outpace/auth";
 import type { PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
 
+/** "2027-01-22" → "2027. 1. 22." (로컬 자정 기준 — UTC 파싱으로 하루 밀리지 않게) */
+function fmtYmd(ymd: string): string {
+  return new Date(ymd + "T00:00:00").toLocaleDateString("ko-KR");
+}
+
 /* 토스 빌링 위젯 SDK 를 필요할 때만 로드 — 카드 등록 버튼을 누를 때 한 번. */
 declare global {
   interface Window { TossPayments?: (clientKey: string) => { requestBillingAuth: (method: string, opts: Record<string, string>) => void } }
@@ -97,6 +102,7 @@ export default function WorkspaceSettings() {
   const [paymentHistory, setPaymentHistory] = useState<PaymentView[]>([]);
   const [planChoice, setPlanChoice] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
+  const [billingNotice, setBillingNotice] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sendRate, setSendRate] = useState(""); // 건/초 텍스트; "" = 무제한
   const [saving, setSaving] = useState(false);
@@ -184,9 +190,51 @@ export default function WorkspaceSettings() {
     setError(null);
     setBillingBusy(true);
     try {
+      setBillingNotice(null);
       const res = await api("/api/billing/plan", { method: "POST", body: JSON.stringify({ plan: planChoice }) });
-      if (res.ok) { setPlanChoice(""); refresh(); }
+      if (res.ok) {
+        // 202 = 유료 구독의 하향·해지 — 이미 낸 주기가 끝나는 다음 결제일로 예약됐다
+        if (res.status === 202) {
+          const r = await res.json().catch(() => null);
+          if (r?.effectiveDate) {
+            setBillingNotice(`${fmtYmd(r.effectiveDate)}부터 ${PLAN_LABEL[r.scheduledPlan] ?? r.scheduledPlan} 플랜으로 바뀌도록 예약했어요. 그때까지는 지금 플랜을 그대로 씁니다.`);
+          }
+        }
+        setPlanChoice("");
+        refresh();
+      }
       else setError((await res.json().catch(() => ({}))).error ?? "플랜 변경에 실패했습니다.");
+    } catch {
+      setError("요청 중 오류가 발생했습니다.");
+    } finally {
+      setBillingBusy(false);
+    }
+  }
+
+  // 예약해 둔 해지·하향 취소 — 지금 플랜을 계속 쓴다
+  async function cancelScheduledChange() {
+    setError(null);
+    setBillingNotice(null);
+    setBillingBusy(true);
+    try {
+      const res = await api("/api/billing/plan/scheduled", { method: "DELETE" });
+      if (res.ok) refresh();
+      else setError((await res.json().catch(() => ({}))).error ?? "예약 취소에 실패했습니다.");
+    } catch {
+      setError("요청 중 오류가 발생했습니다.");
+    } finally {
+      setBillingBusy(false);
+    }
+  }
+
+  async function removeCard() {
+    if (!window.confirm("등록된 결제 카드를 삭제할까요?")) return;
+    setError(null);
+    setBillingBusy(true);
+    try {
+      const res = await api("/api/billing/card", { method: "DELETE" });
+      if (res.ok) refresh();
+      else setError((await res.json().catch(() => ({}))).error ?? "카드 삭제에 실패했습니다.");
     } catch {
       setError("요청 중 오류가 발생했습니다.");
     } finally {
@@ -339,7 +387,7 @@ export default function WorkspaceSettings() {
               ))}
             </select>
             <button className="op-btn op-btn-sm" disabled={billingBusy || !planChoice} onClick={changePlan}>
-              {billingBusy ? "처리 중…" : "변경 (상향은 즉시 결제)"}
+              {billingBusy ? "처리 중…" : "변경 (상향은 즉시 결제, 하향·해지는 다음 결제일)"}
             </button>
             <button className="op-btn op-btn-sm op-btn-ghost" disabled={billingBusy} onClick={registerCard}>
               {workspace?.billingRegistered ? "결제 카드 재등록" : "결제 카드 등록"}
@@ -347,12 +395,32 @@ export default function WorkspaceSettings() {
             {workspace?.billingRegistered && (
               <span className="faint" style={{ fontSize: 12.5 }}>카드 등록됨 ✓</span>
             )}
+            {workspace?.billingRegistered && (!workspace.nextBillingDate || workspace.pendingPlan === "STARTER") && (
+              <button className="op-btn op-btn-sm op-btn-ghost" disabled={billingBusy} onClick={removeCard}>
+                카드 삭제
+              </button>
+            )}
           </div>
-          {workspace?.nextBillingDate && (
+          {billingNotice && <p className="strong" style={{ fontSize: 12.5, marginTop: 8 }}>{billingNotice}</p>}
+          {workspace?.nextBillingDate && !workspace.pendingPlan && (
             <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>
-              다음 결제일 {new Date(workspace.nextBillingDate + "T00:00:00").toLocaleDateString("ko-KR")} —
+              다음 결제일 {fmtYmd(workspace.nextBillingDate)} —
               등록된 카드로 {PLAN_LABEL[workspace.plan] ?? workspace.plan} 플랜 월 요금이 자동 결제됩니다.
-              무료 플랜으로 바꾸면 자동 결제가 중단됩니다.
+              해지하려면 위에서 무료 플랜을 선택하세요 — 다음 결제일부터 무료 플랜으로 바뀌고 자동 결제가 중단됩니다.
+            </p>
+          )}
+          {workspace?.nextBillingDate && workspace.pendingPlan && (
+            <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>
+              <b>{fmtYmd(workspace.nextBillingDate)}부터 {PLAN_LABEL[workspace.pendingPlan] ?? workspace.pendingPlan} 플랜으로 바뀝니다</b>
+              {workspace.pendingPlan === "STARTER"
+                ? " (해지 예약 — 그날 이후 자동 결제는 없습니다)."
+                : " (그날부터 새 플랜 요금으로 자동 결제됩니다)."}
+              {" "}그때까지는 {PLAN_LABEL[workspace.plan] ?? workspace.plan} 플랜을 그대로 씁니다.{" "}
+              <button onClick={cancelScheduledChange} disabled={billingBusy}
+                      style={{ background: "none", border: "none", cursor: "pointer", font: "inherit",
+                               fontWeight: 700, textDecoration: "underline", padding: 0, color: "inherit" }}>
+                예약 취소
+              </button>
             </p>
           )}
         </div>

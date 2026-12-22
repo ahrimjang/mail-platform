@@ -93,6 +93,43 @@ public class BillingRenewalService {
     public record Result(int charged, int declined, int deferred, int downgraded) {
     }
 
+    /**
+     * 결제일이 된 해지·하향 예약을 적용한다. <b>청구 스위치와 무관하게 항상 돈다</b> —
+     * 청구가 꺼져 있다고 해지가 적용되지 않으면 안 된다. 청구보다 먼저 불러서, 같은 날의
+     * 갱신 청구가 새 플랜 요금으로 나가게 한다(해지면 구독이 사라져 청구 자체가 없다).
+     *
+     * <p>플랜을 먼저 바꾸고 예약을 지운다. 예약 지우기(조건부 UPDATE/DELETE)가 claim 이라
+     * 안내는 한 번만 나가고, 그 사이에 중단돼도 다음 실행이 같은 일을 다시 해서 끝낸다.
+     *
+     * @return 적용한 예약 수
+     */
+    public int applyDuePlanChanges() {
+        LocalDate today = LocalDate.now(clock);
+        int applied = 0;
+        for (Subscription sub : subscriptions.findPendingDue(today, BATCH_LIMIT)) {
+            try {
+                Plan target = sub.pendingPlan();
+                Workspace workspace = workspaces.findById(sub.workspaceId()).orElse(null);
+                if (workspace != null && workspace.getPlan() != target
+                        && target.ordinal() < workspace.getPlan().ordinal()) {
+                    workspace.changePlan(target);
+                    workspaces.save(workspace);
+                }
+                boolean won = target == Plan.STARTER
+                        ? subscriptions.deleteIfCancelDue(sub, today)
+                        : subscriptions.clearPendingPlan(sub);
+                if (won) {
+                    applied++;
+                    notifier.scheduledChangeApplied(sub.workspaceId(), target);
+                    log.info("예약된 플랜 변경 적용: workspace={} → {}", sub.workspaceId(), target);
+                }
+            } catch (Exception e) {
+                log.error("예약된 플랜 변경 적용 실패: workspace={}", sub.workspaceId(), e);
+            }
+        }
+        return applied;
+    }
+
     /** 오늘 시도일이 된 구독을 전부 처리한다. 몇 번을 겹쳐 불러도 결과가 같다. */
     public Result renewDue() {
         LocalDate today = LocalDate.now(clock);

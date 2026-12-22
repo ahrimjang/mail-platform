@@ -91,7 +91,7 @@ class BillingServiceTest {
         when(gateway.chargeBilling(eq("bk-xyz"), eq("ws-7"), eq(9_900), anyString(), anyString()))
                 .thenReturn("pay-1");
 
-        PaymentView receipt = service.changePlan("STANDARD");
+        PaymentView receipt = service.changePlan("STANDARD").receipt();
 
         assertThat(workspace.getPlan()).isEqualTo(Plan.STANDARD);
         assertThat(receipt.amountKrw()).isEqualTo(9_900);
@@ -126,7 +126,7 @@ class BillingServiceTest {
         when(contacts.countByWorkspace(WS)).thenReturn(100L);
         when(users.countByWorkspaceId(WS)).thenReturn(1L);
 
-        PaymentView receipt = service.changePlan("STARTER");
+        PaymentView receipt = service.changePlan("STARTER").receipt();
 
         assertThat(receipt).isNull();                              // 무결제
         assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
@@ -158,5 +158,85 @@ class BillingServiceTest {
         assertThatThrownBy(() -> service.changePlan("STARTER"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("이미");
+    }
+
+    // ── 해지·하향 예약, 카드 삭제 ─────────────────────────────────────────
+
+    private void paidSubscription(Plan pending) {
+        workspace.setPlan(Plan.PRO);
+        workspace.setBillingKey("bk-xyz");
+        when(subscriptions.find(WS)).thenReturn(Optional.of(new io.github.ahrimjang.mail.core.domain.Subscription(
+                WS, java.time.LocalDate.now().plusDays(10), java.time.LocalDate.now().plusDays(10), 0, null, pending)));
+    }
+
+    @Test
+    void cancelingAPaidSubscription_isScheduledForTheNextBillingDate_andThePlanStaysUntilThen() {
+        paidSubscription(null);
+        when(contacts.countByWorkspace(WS)).thenReturn(100L);
+        when(users.countByWorkspaceId(WS)).thenReturn(1L);
+        when(subscriptions.setPendingPlan(WS, Plan.STARTER)).thenReturn(true);
+
+        var result = service.changePlan("STARTER");
+
+        assertThat(result.scheduledPlan()).isEqualTo("STARTER");
+        assertThat(result.effectiveDate()).isEqualTo(java.time.LocalDate.now().plusDays(10).toString());
+        assertThat(workspace.getPlan()).isEqualTo(Plan.PRO);       // 이미 낸 주기는 끝까지 쓴다
+        verify(workspaces, never()).save(any());
+        verify(subscriptions, never()).delete(any());
+    }
+
+    @Test
+    void downgradingBetweenPaidPlans_isAlsoScheduled() {
+        paidSubscription(null);
+        when(contacts.countByWorkspace(WS)).thenReturn(100L);
+        when(users.countByWorkspaceId(WS)).thenReturn(1L);
+        when(subscriptions.setPendingPlan(WS, Plan.STANDARD)).thenReturn(true);
+
+        assertThat(service.changePlan("STANDARD").scheduledPlan()).isEqualTo("STANDARD");
+        assertThat(workspace.getPlan()).isEqualTo(Plan.PRO);
+    }
+
+    @Test
+    void whenTheBillingDateHasAlreadyPassed_thereIsNoPeriodToWaitFor_soItAppliesNow() {
+        workspace.setPlan(Plan.PRO);
+        when(subscriptions.find(WS)).thenReturn(Optional.of(new io.github.ahrimjang.mail.core.domain.Subscription(
+                WS, java.time.LocalDate.now().minusDays(2), null, 4, java.time.LocalDate.now().plusDays(3))));
+        when(contacts.countByWorkspace(WS)).thenReturn(100L);
+        when(users.countByWorkspaceId(WS)).thenReturn(1L);
+
+        var result = service.changePlan("STARTER");
+
+        assertThat(result.scheduledPlan()).isNull();
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
+        verify(subscriptions).delete(WS);
+    }
+
+    @Test
+    void theCard_cannotBeRemovedWhileThePaidSubscriptionContinues() {
+        paidSubscription(null);
+
+        assertThatThrownBy(() -> service.removeCard())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("해지");
+        assertThat(workspace.getBillingKey()).isEqualTo("bk-xyz");
+    }
+
+    @Test
+    void theCard_canBeRemovedOnceCancellationIsScheduled_orWhenNothingIsBilled() {
+        paidSubscription(Plan.STARTER);
+        service.removeCard();
+        assertThat(workspace.getBillingKey()).isNull();
+
+        workspace.setBillingKey("bk-xyz");
+        when(subscriptions.find(WS)).thenReturn(Optional.empty());
+        service.removeCard();
+        assertThat(workspace.getBillingKey()).isNull();
+    }
+
+    @Test
+    void aScheduledChange_canBeWithdrawn() {
+        service.cancelScheduledChange();
+
+        verify(subscriptions).setPendingPlan(WS, null);
     }
 }

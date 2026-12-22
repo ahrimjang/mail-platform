@@ -136,6 +136,7 @@ public class WorkspaceService {
     }
 
     private WorkspaceView toView(Workspace w) {
+        var subscription = subscriptions.find(w.getId()).orElse(null);
         // 사용량(monthlySent)은 청구·한도 공용 수치라 PlanLimits 가 단일 출처다
         io.github.ahrimjang.mail.core.domain.Plan plan = w.getPlan();
         return new WorkspaceView(w.getId(), w.getName(), plan.name(),
@@ -143,7 +144,9 @@ public class WorkspaceService {
                 w.getSendRatePerSec(), w.getBillingKey() != null, w.getCreatedAt(),
                 users.countByWorkspaceId(w.getId()), planLimits.monthlySent(w.getId()),
                 // 자동 갱신 대상일 때만 값이 있다(무료·운영자 부여 플랜은 null)
-                subscriptions.find(w.getId()).map(s -> s.periodDue().toString()).orElse(null));
+                subscription == null ? null : subscription.periodDue().toString(),
+                subscription == null || subscription.pendingPlan() == null
+                        ? null : subscription.pendingPlan().name());
     }
 
     private static WorkspaceUserView toUserView(User u) {

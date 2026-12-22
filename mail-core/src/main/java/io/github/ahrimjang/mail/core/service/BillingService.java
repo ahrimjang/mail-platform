@@ -1,6 +1,7 @@
 package io.github.ahrimjang.mail.core.service;
 
 import io.github.ahrimjang.mail.common.PaymentView;
+import io.github.ahrimjang.mail.common.PlanChangeResult;
 import io.github.ahrimjang.mail.core.domain.Payment;
 import io.github.ahrimjang.mail.core.domain.Plan;
 import io.github.ahrimjang.mail.core.domain.Workspace;
@@ -85,12 +86,13 @@ public class BillingService {
     }
 
     /**
-     * 플랜 변경. 상향이면 새 플랜 월정액을 즉시 청구하고(성공 시에만 적용),
-     * 하향이면 무결제로 즉시 적용하되 새 한도를 이미 초과 사용 중이면 거부한다.
-     *
-     * @return 상향 결제의 영수증 한 줄. 하향(무결제)은 null.
+     * 플랜 변경. 상향이면 새 플랜 월정액을 즉시 청구하고(성공 시에만 적용) 예약은 지운다.
+     * 하향·해지는 유료 구독이면 <b>다음 결제일로 예약</b>한다 — 이미 낸 주기를 버리게 하지 않는다
+     * (BILLING-policy 5절). 자동 결제 대상이 아닌 플랜(운영자 부여 등)이거나 결제일이 이미
+     * 지났으면 기다릴 주기가 없으므로 즉시 적용한다. 어느 쪽이든 새 플랜 한도를 이미 넘겨
+     * 쓰고 있으면 거부한다.
      */
-    public PaymentView changePlan(String planName) {
+    public PlanChangeResult changePlan(String planName) {
         requireAdmin();
         Plan target;
         try {
@@ -109,13 +111,22 @@ public class BillingService {
 
         if (target.ordinal() < current.ordinal()) {
             assertDowngradeFits(workspace, target);
+            java.time.LocalDate today = java.time.LocalDate.now();
+            var subscription = subscriptions.find(workspace.getId()).orElse(null);
+            if (subscription != null && subscription.periodDue().isAfter(today)
+                    && subscriptions.setPendingPlan(workspace.getId(), target)) {
+                log.info("플랜 변경 예약: workspace={} {}→{} 적용일={}",
+                        workspace.getId(), current, target, subscription.periodDue());
+                return new PlanChangeResult(null, target.name(), subscription.periodDue().toString());
+            }
             applyPlan(workspace, target);
             if (target.monthlyPriceKrw() == null || target.monthlyPriceKrw() <= 0) {
-                // 무료로 내려갔다 — 자동 청구 대상에서 뺀다. 유료 간 하향은 주기를 유지하고
-                // 다음 갱신일에 새 플랜 요금으로 청구된다.
+                // 무료로 내려갔다 — 자동 청구 대상에서 뺀다
                 subscriptions.delete(workspace.getId());
+            } else {
+                subscriptions.setPendingPlan(workspace.getId(), null);
             }
-            return null;
+            return new PlanChangeResult(null, null, null);
         }
 
         // 상향 — 결제 성공이 플랜 적용의 전제
@@ -134,11 +145,34 @@ public class BillingService {
             // 오늘 결제분이 한 달치 — 다음 갱신일은 한 달 뒤(진행 중이던 재시도도 초기화)
             subscriptions.start(workspace.getId(), java.time.LocalDate.now().plusMonths(1));
             log.info("플랜 상향 결제 승인: workspace={} plan={} amount={}", workspace.getId(), target, amount);
-            return toView(receipt);
+            return new PlanChangeResult(toView(receipt), null, null);
         } catch (PaymentGateway.PaymentGatewayException e) {
             payments.save(Payment.failed(workspace.getId(), orderId, target, amount, e.getMessage()));
             throw new IllegalStateException("결제에 실패했습니다: " + e.getMessage());
         }
+    }
+
+    /** 예약해 둔 해지·하향을 취소한다 (ADMIN) — 지금 플랜을 계속 쓴다. */
+    public void cancelScheduledChange() {
+        requireAdmin();
+        subscriptions.setPendingPlan(ctx.currentWorkspaceId(), null);
+    }
+
+    /**
+     * 등록 카드를 지운다 (ADMIN). 유료 구독이 이어지는 동안은 지울 수 없다 — 다음 결제가
+     * 반드시 실패하게 되므로. 해지를 예약했거나 자동 결제 대상이 아니면 지울 수 있다.
+     * 우리 쪽 빌링키만 버린다(카드 정보는 처음부터 PG 에만 있다).
+     */
+    public void removeCard() {
+        requireAdmin();
+        Workspace workspace = requireWorkspace();
+        var subscription = subscriptions.find(workspace.getId()).orElse(null);
+        if (subscription != null && subscription.pendingPlan() != Plan.STARTER) {
+            throw new IllegalStateException("유료 플랜을 이용 중에는 카드를 삭제할 수 없어요. 먼저 해지를 예약해주세요.");
+        }
+        workspace.setBillingKey(null);
+        workspaces.save(workspace);
+        log.info("빌링키 삭제: workspace={}", workspace.getId());
     }
 
     /**

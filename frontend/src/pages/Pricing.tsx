@@ -87,7 +87,7 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "플랜을 내리면 어떻게 되나요?",
-    a: "하향은 결제 없이 적용됩니다. 다만 새 플랜의 한도(연락처 수 등)를 이미 넘겨 쓰고 있으면 정리 후 하향할 수 있고, 발송 속도는 새 플랜의 상한으로 조정돼요.",
+    a: "하향과 해지(무료 플랜으로 변경)는 추가 결제 없이 예약되고, 이미 결제한 기간이 끝나는 다음 결제일부터 적용됩니다. 그때까지는 지금 플랜을 그대로 쓰고, 예약은 관리 페이지에서 언제든 취소할 수 있어요. 새 플랜의 한도(연락처 수 등)를 이미 넘겨 쓰고 있으면 정리 후 예약할 수 있고, 적용되면 발송 속도는 새 플랜의 상한으로 조정됩니다.",
   },
   {
     q: "환불 정책이 어떻게 되나요?",
@@ -128,7 +128,11 @@ export default function Pricing() {
     try {
       const res = await api("/api/billing/plan", { method: "POST", body: JSON.stringify({ plan: plan.name }) });
       if (res.ok) {
-        setNotice(`${PLAN_META[plan.name].label} 플랜으로 변경됐어요.`);
+        // 202 = 유료 구독의 하향·해지 — 다음 결제일로 예약됐다
+        const scheduled = res.status === 202 ? await res.json().catch(() => null) : null;
+        setNotice(scheduled?.effectiveDate
+          ? `${new Date(scheduled.effectiveDate + "T00:00:00").toLocaleDateString("ko-KR")}부터 ${PLAN_META[plan.name].label} 플랜으로 바뀌도록 예약했어요. 그때까지는 지금 플랜을 그대로 씁니다.`
+          : `${PLAN_META[plan.name].label} 플랜으로 변경됐어요.`);
         refresh();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -153,7 +157,8 @@ export default function Pricing() {
     if (workspace?.plan === p.name) return "사용 중";
     return workspace && p.name !== "ENTERPRISE"
       ? (plans.findIndex((x) => x.name === p.name) > plans.findIndex((x) => x.name === workspace.plan)
-          ? "이 플랜으로 상향 (즉시 결제)" : "이 플랜으로 변경")
+          ? "이 플랜으로 상향 (즉시 결제)"
+          : (workspace.pendingPlan === p.name ? "변경 예약됨" : "이 플랜으로 변경"))
       : "선택";
   }
 
@@ -238,7 +243,7 @@ export default function Pricing() {
 
         <p style={{ textAlign: "center", marginTop: 22, fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.8 }}>
           상향은 새 플랜 월정액을 즉시 결제하고 바로 적용돼요 (카드 미등록이면 설정에서 먼저 등록).
-          하향은 결제 없이 적용되며, 새 플랜 한도를 넘겨 쓰고 있으면 정리 후 가능합니다.
+          하향·해지는 추가 결제 없이 다음 결제일부터 적용되며, 새 플랜 한도를 넘겨 쓰고 있으면 정리 후 가능합니다.
         </p>
 
         {/* 한눈 비교 표 */}

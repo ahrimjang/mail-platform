@@ -21,6 +21,8 @@ public record WorkspaceView(
         long memberCount,
         long monthlySent,
         /** 다음 자동 결제일("2027-01-22"). null = 자동 갱신 대상 아님(무료·수동 부여 플랜). */
-        String nextBillingDate
+        String nextBillingDate,
+        /** 다음 결제일에 바꾸기로 예약된 플랜. null = 예약 없음, STARTER = 해지 예약. */
+        String pendingPlan
 ) {
 }

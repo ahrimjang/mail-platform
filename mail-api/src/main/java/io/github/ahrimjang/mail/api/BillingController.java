@@ -50,11 +50,34 @@ public class BillingController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    /** 플랜 변경 — 상향은 즉시 결제(영수증 반환), 하향은 무결제(본문 없음). */
+    /**
+     * 플랜 변경 — 상향은 즉시 결제(200 + 영수증), 유료 구독의 하향·해지는 다음 결제일로
+     * 예약(202 + 예약 내용), 그 밖의 하향은 즉시 적용(200, 본문 없음).
+     */
     @PostMapping("/plan")
-    public ResponseEntity<PaymentView> changePlan(@RequestBody ChangePlanRequest request) {
-        PaymentView receipt = billing.changePlan(request.plan());
-        return receipt == null ? ResponseEntity.ok().build() : ResponseEntity.ok(receipt);
+    public ResponseEntity<?> changePlan(@RequestBody ChangePlanRequest request) {
+        io.github.ahrimjang.mail.common.PlanChangeResult result = billing.changePlan(request.plan());
+        if (result.receipt() != null) {
+            return ResponseEntity.ok(result.receipt());
+        }
+        if (result.scheduledPlan() != null) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(result);
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    /** 예약해 둔 해지·하향 취소 — 지금 플랜을 계속 쓴다. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/plan/scheduled")
+    public ResponseEntity<Void> cancelScheduledChange() {
+        billing.cancelScheduledChange();
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 등록 카드 삭제 — 유료 구독이 이어지는 동안은 409(먼저 해지 예약). */
+    @org.springframework.web.bind.annotation.DeleteMapping("/card")
+    public ResponseEntity<Void> removeCard() {
+        billing.removeCard();
+        return ResponseEntity.noContent().build();
     }
 
     /** 정기결제 상태 — 콘솔 배너가 페이지 이동마다 가볍게 조회한다. */

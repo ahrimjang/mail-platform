@@ -308,4 +308,46 @@ class BillingRenewalServiceTest {
 
         verify(notifier).declined(WS, Plan.STANDARD, 9_900, "한도 초과", null, originalGrace);
     }
+
+    // ── 해지·하향 예약의 적용 ───────────────────────────────────────────
+
+    @Test
+    void aScheduledCancellation_isAppliedOnTheBillingDate_withoutAnyCharge() {
+        workspace.setPlan(Plan.PRO);
+        Subscription sub = new Subscription(WS, TODAY, TODAY, 0, null, Plan.STARTER);
+        when(subscriptions.findPendingDue(eq(TODAY), anyInt())).thenReturn(List.of(sub));
+        when(subscriptions.deleteIfCancelDue(sub, TODAY)).thenReturn(true);
+
+        assertThat(service.applyDuePlanChanges()).isEqualTo(1);
+
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
+        verify(workspaces).save(workspace);
+        verify(notifier).scheduledChangeApplied(WS, Plan.STARTER);
+        verify(gateway, never()).chargeBilling(any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aScheduledDowngrade_lowersThePlan_andKeepsTheSubscriptionForTheNextCharge() {
+        workspace.setPlan(Plan.PRO);
+        Subscription sub = new Subscription(WS, TODAY, TODAY, 0, null, Plan.STANDARD);
+        when(subscriptions.findPendingDue(eq(TODAY), anyInt())).thenReturn(List.of(sub));
+        when(subscriptions.clearPendingPlan(sub)).thenReturn(true);
+
+        service.applyDuePlanChanges();
+
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STANDARD);
+        verify(subscriptions, never()).deleteIfCancelDue(any(), any());
+        verify(notifier).scheduledChangeApplied(WS, Plan.STANDARD);
+    }
+
+    @Test
+    void ifAnotherWorkerAlreadyAppliedTheChange_noSecondNoticeIsSent() {
+        workspace.setPlan(Plan.STARTER);
+        Subscription sub = new Subscription(WS, TODAY, TODAY, 0, null, Plan.STARTER);
+        when(subscriptions.findPendingDue(eq(TODAY), anyInt())).thenReturn(List.of(sub));
+        when(subscriptions.deleteIfCancelDue(sub, TODAY)).thenReturn(false);
+
+        assertThat(service.applyDuePlanChanges()).isZero();
+        verify(notifier, never()).scheduledChangeApplied(any(), any());
+    }
 }

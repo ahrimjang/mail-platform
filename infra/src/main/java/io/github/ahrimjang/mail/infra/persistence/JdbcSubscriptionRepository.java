@@ -26,7 +26,9 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
             rs.getDate("period_due").toLocalDate(),
             rs.getDate("next_attempt_at") == null ? null : rs.getDate("next_attempt_at").toLocalDate(),
             rs.getInt("failed_attempts"),
-            rs.getDate("grace_until") == null ? null : rs.getDate("grace_until").toLocalDate());
+            rs.getDate("grace_until") == null ? null : rs.getDate("grace_until").toLocalDate(),
+            rs.getString("pending_plan") == null ? null
+                    : io.github.ahrimjang.mail.core.domain.Plan.valueOf(rs.getString("pending_plan")));
 
     private final JdbcTemplate jdbc;
 
@@ -37,7 +39,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     @Override
     public Optional<Subscription> find(Long workspaceId) {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until, pending_plan
                   from workspace_subscriptions where workspace_id = ?
                 """, MAPPER, workspaceId).stream().findFirst();
     }
@@ -52,6 +54,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
                        next_attempt_at = excluded.next_attempt_at,
                        failed_attempts = 0,
                        grace_until = null,
+                       pending_plan = null,
                        claimed_at = null,
                        updated_at = now()
                 """, workspaceId, Date.valueOf(periodDue), Date.valueOf(periodDue));
@@ -74,7 +77,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> findDue(LocalDate today, Instant staleBefore, int limit) {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until, pending_plan
                   from workspace_subscriptions
                  where next_attempt_at <= ?
                    and (claimed_at is null or claimed_at < ?)
@@ -133,7 +136,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> findGraceExpired(LocalDate today, int limit) {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until, pending_plan
                   from workspace_subscriptions
                  where next_attempt_at is null and grace_until < ?
                  order by grace_until, workspace_id
@@ -151,9 +154,46 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
+    public boolean setPendingPlan(Long workspaceId, io.github.ahrimjang.mail.core.domain.Plan pendingPlan) {
+        return jdbc.update("""
+                update workspace_subscriptions
+                   set pending_plan = ?, updated_at = now()
+                 where workspace_id = ?
+                """, pendingPlan == null ? null : pendingPlan.name(), workspaceId) == 1;
+    }
+
+    @Override
+    public List<Subscription> findPendingDue(LocalDate today, int limit) {
+        return jdbc.query("""
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until, pending_plan
+                  from workspace_subscriptions
+                 where pending_plan is not null and period_due <= ?
+                 order by period_due, workspace_id
+                 limit ?
+                """, MAPPER, Date.valueOf(today), limit);
+    }
+
+    @Override
+    public boolean clearPendingPlan(Subscription seen) {
+        return jdbc.update("""
+                update workspace_subscriptions
+                   set pending_plan = null, updated_at = now()
+                 where workspace_id = ? and period_due = ? and pending_plan = ?
+                """, seen.workspaceId(), Date.valueOf(seen.periodDue()), seen.pendingPlan().name()) == 1;
+    }
+
+    @Override
+    public boolean deleteIfCancelDue(Subscription seen, LocalDate today) {
+        return jdbc.update("""
+                delete from workspace_subscriptions
+                 where workspace_id = ? and pending_plan = 'STARTER' and period_due <= ?
+                """, seen.workspaceId(), Date.valueOf(today)) == 1;
+    }
+
+    @Override
     public List<Subscription> findPastDue() {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until, pending_plan
                   from workspace_subscriptions
                  where failed_attempts > 0
                 """, MAPPER);

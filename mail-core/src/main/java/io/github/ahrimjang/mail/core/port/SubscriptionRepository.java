@@ -55,6 +55,18 @@ public interface SubscriptionRepository {
     /** 유예 만료 처리의 claim — 여전히 유예 만료 상태일 때만 행을 지운다. 지운 쪽이 승자. */
     boolean deleteIfGraceExpired(Subscription seen, LocalDate today);
 
+    /** 다음 결제일에 적용할 플랜을 예약한다({@code null} = 예약 취소). 구독이 없으면 false. */
+    boolean setPendingPlan(Long workspaceId, io.github.ahrimjang.mail.core.domain.Plan pendingPlan);
+
+    /** 예약 적용일이 된 구독 — 예약이 있고 결제일이 됐다. */
+    List<Subscription> findPendingDue(LocalDate today, int limit);
+
+    /** 유료 간 하향 예약의 적용 claim — 그 예약이 그대로 있을 때만 지운다. 지운 쪽이 승자. */
+    boolean clearPendingPlan(Subscription seen);
+
+    /** 해지 예약의 적용 claim — 해지 예약이 그대로 있고 결제일이 됐을 때만 구독 행을 지운다. */
+    boolean deleteIfCancelDue(Subscription seen, LocalDate today);
+
     /** 결제가 밀린 워크스페이스 전체 — 운영자 화면용. */
     List<Subscription> findPastDue();
 

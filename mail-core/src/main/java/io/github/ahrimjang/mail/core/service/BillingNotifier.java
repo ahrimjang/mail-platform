@@ -72,6 +72,19 @@ public class BillingNotifier {
                 "결제 카드 확인하기"));
     }
 
+    /** 예약해 둔 해지·하향이 결제일에 적용됐다. */
+    public void scheduledChangeApplied(Long workspaceId, Plan target) {
+        boolean canceled = target == Plan.STARTER;
+        String line = canceled
+                ? "예약하신 대로 유료 플랜이 해지되어 무료 플랜으로 전환됐어요. 자동 결제는 더 이상 없습니다."
+                : "예약하신 대로 " + target.name() + " 플랜으로 변경됐어요. 이번 결제부터 새 요금이 적용됩니다.";
+        notifications.billingEvent(workspaceId, NotificationService.TYPE_BILLING_PLAN_APPLIED, line);
+        mailAdmins(workspaceId, canceled ? "[Outpace] 유료 플랜이 해지됐습니다" : "[Outpace] 플랜이 변경됐습니다", mail(
+                canceled ? "유료 플랜이 해지됐습니다" : "플랜이 변경됐습니다",
+                line + "<br><br>연락처·캠페인·분석 데이터는 그대로 보존됩니다. 한도는 새 플랜 기준으로 적용됩니다.",
+                "플랜 확인하기"));
+    }
+
     /** 유예가 끝나 무료 플랜으로 내려갔다. */
     public void downgraded(Long workspaceId, Plan from) {
         notifications.billingEvent(workspaceId, NotificationService.TYPE_BILLING_DOWNGRADED,
