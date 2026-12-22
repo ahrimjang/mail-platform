@@ -11,6 +11,12 @@ public record TestSendRequest(
         String body,
         Long templateId,
         String senderName,
-        String senderEmail
+        String senderEmail,
+        Boolean advertising   // 광고성 정보 여부 — null 이면 워크스페이스 기본값
 ) {
+    /** advertising 도입 이전 시그니처 호환. */
+    public TestSendRequest(String recipient, String subject, String body, Long templateId,
+                           String senderName, String senderEmail) {
+        this(recipient, subject, body, templateId, senderName, senderEmail, null);
+    }
 }

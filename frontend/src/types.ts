@@ -325,6 +325,13 @@ export interface PlanChangeResult {
   effectiveDate: string | null;   // YYYY-MM-DD
 }
 
+// 광고성 정보 표기 설정 (mail-common AdSettingsView 미러) — 조회 응답이자 저장 요청
+export interface AdSettingsView {
+  adDefault: boolean;            // 새 캠페인에서 "광고성 정보"를 기본 선택
+  senderName: string | null;     // 광고 메일 본문에 표시할 전송자 명칭
+  senderContact: string | null;  // 전송자 연락처
+}
+
 // 정기결제 상태 (mail-common BillingStatusView 미러) — 콘솔 상단 배너의 재료
 export interface BillingStatusView {
   status: "ACTIVE" | "PAST_DUE" | null; // null = 자동 갱신 대상 아님

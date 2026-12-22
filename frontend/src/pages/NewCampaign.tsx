@@ -35,6 +35,12 @@ function minScheduleLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 예약 시각(로컬 입력값)이 야간 광고 전송 제한 시간대(21시~익일 8시)인가 */
+function isNightHour(local: string): boolean {
+  const h = new Date(local).getHours();
+  return !Number.isNaN(h) && (h >= 21 || h < 8);
+}
+
 export default function NewCampaign() {
   const nav = useNavigate();
   const { email: myEmail } = useAuth();
@@ -78,6 +84,10 @@ export default function NewCampaign() {
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [replyTo, setReplyTo] = useState("");
+  // 광고성 정보 — 켜면 서버가 제목 앞에 (광고)를 붙이고 본문 끝에 전송자 정보를 넣는다.
+  // 기본값과 전송자 정보 입력 여부는 워크스페이스 설정에서 온다.
+  const [advertising, setAdvertising] = useState(false);
+  const [adSenderReady, setAdSenderReady] = useState(true);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [recipients, setRecipients] = useState("");
@@ -192,6 +202,17 @@ export default function NewCampaign() {
     reader.onerror = () => setCsvNote("파일을 읽지 못했어요.");
     reader.readAsText(file, "utf-8");
   }
+
+  useEffect(() => {
+    api("/api/workspace/ad-settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setAdvertising(!!d.adDefault);
+        setAdSenderReady(!!(d.senderName && d.senderContact));
+      })
+      .catch(() => {});
+  }, []);
 
   // 플랜 + 등록 게이트 조회 — A/B·세그먼트 잠금 판정과 사전 안내에 함께 쓴다
   useEffect(() => {
@@ -511,6 +532,8 @@ export default function NewCampaign() {
       senderName: senderName || null,
       senderEmail: senderEmail || null,
       replyTo: replyTo.trim() || null,
+      // 임시저장에는 싣지 않는다(초안은 표기 여부를 기억하지 않고, 다시 열면 워크스페이스 기본값)
+      ...(forSend ? { advertising } : {}),
       scheduledAt,
       abSubjectB: abEnabled && (winnerAllowed ? abContentSource === "direct" : true) && abSubjectB.trim() !== "" ? abSubjectB : null,
       // 본문 B·이메일 B·승자 플로우는 프로부터 — 스탠다드는 제목 A/B(반반 분배)로 제출
@@ -703,6 +726,7 @@ export default function NewCampaign() {
           recipient: testRecipient.trim(),
           senderName: senderName || null,
           senderEmail: senderEmail || null,
+          advertising,
           ...testPayload(testVariant),
         }),
       });
@@ -1070,6 +1094,30 @@ export default function NewCampaign() {
               회신은 여러분의 메일함으로 받을 수 있어요.
             </p>
           </div>
+        </div>
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--op-line, #e5e7eb)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 9, cursor: "pointer", fontSize: 13.5 }}>
+            <input type="checkbox" checked={advertising} onChange={(e) => setAdvertising(e.target.checked)}
+                   style={{ marginTop: 3 }} />
+            <span>
+              <b>광고성 정보입니다</b>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6, marginTop: 2 }}>
+                상품·서비스 홍보나 할인·이벤트 안내라면 켜주세요. 제목 앞에 <b>(광고)</b>가 붙고 본문 끝에
+                전송자 명칭·연락처가 들어갑니다(이미 (광고)로 시작하는 제목은 그대로 둡니다).
+              </span>
+            </span>
+          </label>
+          {advertising && !adSenderReady && (
+            <p className="error" style={{ margin: "8px 0 0", fontSize: 12.5 }}>
+              전송자 명칭·연락처가 아직 없어요. <a href="/settings">관리 페이지의 '광고성 메일 표기'</a>에서 먼저 입력해야 등록됩니다.
+            </p>
+          )}
+          {advertising && timing === "scheduled" && scheduledLocal && isNightHour(scheduledLocal) && (
+            <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "#92400e", lineHeight: 1.6 }}>
+              예약 시각이 밤 9시~아침 8시 사이예요. 이 시간대의 광고성 메일은 수신자의 별도 동의가 필요합니다 —
+              동의를 받지 않았다면 시간을 바꿔주세요.
+            </p>
+          )}
         </div>
       </div>
 
@@ -1465,6 +1513,14 @@ export default function NewCampaign() {
               {periodEnabled && endsLocal && (
                 <div><span className="k">수집 종료</span><span className="v">{new Date(endsLocal).toLocaleString("ko-KR")}</span></div>
               )}
+              <div>
+                <span className="k">광고 표기</span>
+                <span className="v">
+                  {advertising ? "광고성 메일로 표기됩니다 — 제목 앞 (광고), 본문 끝 전송자 정보" : "표기 없이 나갑니다"}
+                  {advertising && timing === "scheduled" && scheduledLocal && isNightHour(scheduledLocal)
+                    && " · 야간(21~8시) 발송 — 별도 동의 필요"}
+                </span>
+              </div>
               {abEnabled && (
                 <div><span className="k">A/B</span><span className="v">테스트 {abTestPercent}% · {abMetric === "OPEN" ? "오픈율" : "클릭율"} 기준 · {abEvalWait}분 후 승자 발송</span></div>
               )}

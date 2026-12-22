@@ -49,7 +49,7 @@ frontend      React18+Vite+TS, 의존성 없는 콘솔(op- 클래스, src/outpac
 
 ## 반드시 알아야 할 불변식·함정
 
-- **스키마는 Flyway 소유**(`infra/.../db/migration/V*.sql`, 현재 V42) + `ddl-auto: validate` — 엔티티 변경엔 새 `V<n>__*.sql` 필수. **enum 값 추가 시 V1의 CHECK 제약 재생성도 필요**(V4가 선례). 장문 컬럼은 `text`(`@Lob` 금지 — Postgres에서 OID 참조가 됨).
+- **스키마는 Flyway 소유**(`infra/.../db/migration/V*.sql`, 현재 V43) + `ddl-auto: validate` — 엔티티 변경엔 새 `V<n>__*.sql` 필수. **enum 값 추가 시 V1의 CHECK 제약 재생성도 필요**(V4가 선례). 장문 컬럼은 `text`(`@Lob` 금지 — Postgres에서 OID 참조가 됨).
 - **동시성은 전부 원자적 조건부 UPDATE claim**으로 푼다: 발송 claim(PENDING→SENDING + stale 재클레임), 팬아웃 claim(`QUEUED→EXPANDING`), 예약 릴리스/취소(상호배제), A/B 승자 판정(`ab_winner IS NULL`), 완료 판정(`completeIfSending` — boolean 반환으로 claim 승자만 알림 발행), 테넌트 발송 토큰버킷(리필+차감 UPDATE 한 문장, **토큰 확인은 claim보다 먼저**). 새 동시성 문제도 같은 패턴을 따를 것.
 - **캠페인 등록 게이트 체인**(CampaignService.create): ①가입 이메일 인증 ②평판 정지(suspensionGuard) ③발신 정책(senderPolicy — `APP_SENDER_DOMAIN` 설정 시 발신 주소 제한, Reply-To 형식 검사) ④플랜 한도 ⑤워밍업(누적 200통 미만이면 캠페인당 50명) ⑥플랫폼 전체 일 발송 상한(`APP_PLATFORM_DAILY_SEND_CAP` — 전 테넌트 합산, 트랜잭셔널 발송에도 동일). 새 발송 게이트도 이 시점에 건다 — 발송 중 컷오프 금지.
 - **공개 경로는 `SecurityConfig` permitAll에 명시**: `/api/auth/**`, `/api/health`, `/api/unsubscribe/**`, `/api/track/**`, `/api/webhooks/**`, `/api/public/**`(X-Api-Key), `/api/plans`, `/uploads/**`. 나머지는 Bearer 필수, 실패는 401(403이면 프론트 재로그인이 안 뜸). nginx 가 `/api/auth/**`에 IP당 속도 제한을 별도로 건다(CF-Connecting-IP 기준).

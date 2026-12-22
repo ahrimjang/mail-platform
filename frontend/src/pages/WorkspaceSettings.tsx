@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import Portal from "../components/Portal";
 import { useAuth } from "../outpace/auth";
-import type { PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
+import type { AdSettingsView, PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
 
 /** "2027-01-22" → "2027. 1. 22." (로컬 자정 기준 — UTC 파싱으로 하루 밀리지 않게) */
 function fmtYmd(ymd: string): string {
@@ -103,6 +103,43 @@ export default function WorkspaceSettings() {
   const [planChoice, setPlanChoice] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
   const [billingNotice, setBillingNotice] = useState<string | null>(null);
+  // 광고성 메일 표기 설정
+  const [adDefault, setAdDefault] = useState(false);
+  const [adSenderName, setAdSenderName] = useState("");
+  const [adSenderContact, setAdSenderContact] = useState("");
+  const [adSaving, setAdSaving] = useState(false);
+  const [adSavedAt, setAdSavedAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    api("/api/workspace/ad-settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: AdSettingsView | null) => {
+        if (!d) return;
+        setAdDefault(d.adDefault);
+        setAdSenderName(d.senderName ?? "");
+        setAdSenderContact(d.senderContact ?? "");
+      })
+      .catch(() => {});
+  }, []);
+
+  async function saveAdSettings() {
+    setAdSaving(true);
+    setError(null);
+    try {
+      const body: AdSettingsView = {
+        adDefault,
+        senderName: adSenderName.trim() || null,
+        senderContact: adSenderContact.trim() || null,
+      };
+      const res = await api("/api/workspace/ad-settings", { method: "PUT", body: JSON.stringify(body) });
+      if (res.ok) setAdSavedAt(Date.now());
+      else setError((await res.json().catch(() => ({}))).error ?? "광고 표기 설정 저장에 실패했습니다.");
+    } catch {
+      setError("요청 중 오류가 발생했습니다.");
+    } finally {
+      setAdSaving(false);
+    }
+  }
   const [name, setName] = useState("");
   const [sendRate, setSendRate] = useState(""); // 건/초 텍스트; "" = 무제한
   const [saving, setSaving] = useState(false);
@@ -498,6 +535,37 @@ export default function WorkspaceSettings() {
           {savedAt && <span className="faint" style={{ fontSize: 12.5 }}>저장됨</span>}
           <button className="op-btn op-btn-sm" disabled={saving} onClick={saveSettings}>
             {saving ? "저장 중…" : "설정 저장"}
+          </button>
+        </div>
+      </div>
+
+      <div className="op-form-card">
+        <h3 className="op-sect-title">광고성 메일 표기</h3>
+        <p style={{ margin: "0 0 14px", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.7 }}>
+          상품·서비스 홍보 메일은 제목에 (광고)를 표시하고 전송자의 명칭·연락처를 밝혀야 합니다(정보통신망법 제50조).
+          캠페인을 광고성으로 지정하면 제목 앞에 <b>(광고)</b>가 붙고, 아래 정보가 본문 끝에 들어갑니다.
+          수신거부 안내는 모든 메일에 자동으로 들어갑니다. 무엇이 광고성 정보인지의 판단과 수신 동의는 발송하는 쪽의 책임입니다.
+        </p>
+        <div className="op-grid2">
+          <label className="op-field" style={{ marginBottom: 0 }}>
+            <span className="op-flabel">전송자 명칭</span>
+            <input className="op-input" value={adSenderName} maxLength={200}
+                   onChange={(e) => setAdSenderName(e.target.value)} placeholder="회사·단체 이름" />
+          </label>
+          <label className="op-field" style={{ marginBottom: 0 }}>
+            <span className="op-flabel">전송자 연락처</span>
+            <input className="op-input" value={adSenderContact} maxLength={300}
+                   onChange={(e) => setAdSenderContact(e.target.value)} placeholder="전화번호 · 주소 등" />
+          </label>
+        </div>
+        <label style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 14, fontSize: 13.5, cursor: "pointer" }}>
+          <input type="checkbox" checked={adDefault} onChange={(e) => setAdDefault(e.target.checked)} />
+          새 캠페인은 기본으로 광고성 정보로 지정 (캠페인마다 바꿀 수 있어요)
+        </label>
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, marginTop: 18 }}>
+          {adSavedAt && <span className="faint" style={{ fontSize: 12.5 }}>저장됨</span>}
+          <button className="op-btn op-btn-sm" disabled={adSaving} onClick={saveAdSettings}>
+            {adSaving ? "저장 중…" : "표기 설정 저장"}
           </button>
         </div>
       </div>

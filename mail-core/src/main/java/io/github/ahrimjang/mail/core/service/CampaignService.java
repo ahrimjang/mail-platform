@@ -59,6 +59,7 @@ public class CampaignService {
     private final SenderPolicy senderPolicy;
     private final SendingWarmupService warmup;
     private final PlatformSendCapService platformCap;
+    private final AdvertisingService advertising;
 
     public CampaignService(CampaignRepository campaigns, MailMessageRepository messages, EmailEventRepository events,
                            MailQueue mailQueue, TemplateRepository templates, ContactRepository contacts,
@@ -66,8 +67,10 @@ public class CampaignService {
                            WorkspaceContext ctx, PlanLimits planLimits,
                            EmailVerificationService verification, EmailDraftService emailDrafts,
                            SendingSuspensionService suspensionGuard, SenderPolicy senderPolicy,
-                           SendingWarmupService warmup, PlatformSendCapService platformCap) {
+                           SendingWarmupService warmup, PlatformSendCapService platformCap,
+                           AdvertisingService advertising) {
         this.platformCap = platformCap;
+        this.advertising = advertising;
         this.ctx = ctx;
         this.campaigns = campaigns;
         this.messages = messages;
@@ -133,6 +136,14 @@ public class CampaignService {
         if (subject == null || subject.isBlank() || body == null || body.isBlank()) {
             throw new IllegalArgumentException("subject and body are required (direct or via template)");
         }
+        // 광고성 정보 표기 — 제목 앞 표기와 본문 끝 전송자 정보를 등록 시점 스냅샷에 넣는다.
+        // 전송자 정보가 비어 있으면 여기서 멈춘다(발송 뒤에는 고칠 수 없다).
+        boolean isAd = advertising.resolve(request.advertising());
+        if (isAd) {
+            advertising.assertSenderInfoPresent();
+            subject = advertising.labelSubject(subject);
+            body = advertising.appendSenderInfo(body);
+        }
 
         // A future scheduledAt defers the queue release; null or past sends now.
         Instant now = Instant.now();
@@ -195,6 +206,12 @@ public class CampaignService {
         } else {
             campaign.setAbSubjectB(blankToNull(request.abSubjectB()));
             campaign.setAbBodyB(blankToNull(request.abBodyB()));
+        }
+        // B안에도 같은 표기 — 어느 안을 받든 광고 메일은 표기된 채로 나간다
+        if (isAd) {
+            campaign.setAbSubjectB(advertising.labelSubject(campaign.getAbSubjectB()));
+            campaign.setAbBodyB(campaign.getAbBodyB() == null
+                    ? null : advertising.appendSenderInfo(campaign.getAbBodyB()));
         }
         if (campaign.isAbTest()) {
             int split = request.abSplitPercent() == null ? 50 : request.abSplitPercent();

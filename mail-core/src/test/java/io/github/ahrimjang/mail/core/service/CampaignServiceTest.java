@@ -90,6 +90,8 @@ class CampaignServiceTest {
 
     @Mock
     private PlatformSendCapService platformCap;
+    @Mock
+    private AdvertisingService advertising;   // mock 기본 = 광고 아님
     @InjectMocks
     private CampaignService service;
 

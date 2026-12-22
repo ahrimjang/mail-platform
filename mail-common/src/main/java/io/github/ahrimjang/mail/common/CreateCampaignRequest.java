@@ -70,8 +70,23 @@ public record CreateCampaignRequest(
         Instant endsAt,
         Long emailId,
         Long abEmailId,
-        String replyTo   // 회신 주소 — 발신은 서비스 도메인, 답장은 이 주소로 (V33)
+        String replyTo,  // 회신 주소 — 발신은 서비스 도메인, 답장은 이 주소로 (V33)
+        Boolean advertising   // 광고성 정보 여부 — null 이면 워크스페이스 기본값을 따른다
 ) {
+    /** advertising 도입 이전 시그니처 호환 — 워크스페이스 기본값으로 위임. */
+    public CreateCampaignRequest(String subject, String body, List<String> recipients, Long templateId,
+                                 Long listId, String senderName, String senderEmail, Instant scheduledAt,
+                                 String abSubjectB, String abBodyB, Long abTemplateId, Integer abSplitPercent,
+                                 Integer abTestPercent, String abEvalMetric, Integer abEvalWaitMinutes,
+                                 String name, String description, Integer segMinOpenPercent,
+                                 Integer segMinClickPercent, Instant endsAt,
+                                 Long emailId, Long abEmailId, String replyTo) {
+        this(subject, body, recipients, templateId, listId, senderName, senderEmail, scheduledAt,
+                abSubjectB, abBodyB, abTemplateId, abSplitPercent, abTestPercent, abEvalMetric,
+                abEvalWaitMinutes, name, description, segMinOpenPercent, segMinClickPercent, endsAt,
+                emailId, abEmailId, replyTo, null);
+    }
+
     /** emailId(V27)·replyTo(V33) 도입 이전 시그니처 호환 — 미설정으로 위임. */
     public CreateCampaignRequest(String subject, String body, List<String> recipients, Long templateId,
                                  Long listId, String senderName, String senderEmail, Instant scheduledAt,
@@ -82,6 +97,6 @@ public record CreateCampaignRequest(
         this(subject, body, recipients, templateId, listId, senderName, senderEmail, scheduledAt,
                 abSubjectB, abBodyB, abTemplateId, abSplitPercent, abTestPercent, abEvalMetric,
                 abEvalWaitMinutes, name, description, segMinOpenPercent, segMinClickPercent, endsAt,
-                null, null, null);
+                null, null, null, null);
     }
 }

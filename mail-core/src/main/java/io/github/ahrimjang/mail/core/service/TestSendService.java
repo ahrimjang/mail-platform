@@ -29,10 +29,12 @@ public class TestSendService {
     private final WorkspaceContext ctx;
     private final SenderPolicy senderPolicy;
     private final EmailVerificationService verification;
+    private final AdvertisingService advertising;
 
     public TestSendService(TemplateRepository templates, TemplateRenderer renderer,
                            MailSender sender, WorkspaceContext ctx, SenderPolicy senderPolicy,
-                           EmailVerificationService verification) {
+                           EmailVerificationService verification, AdvertisingService advertising) {
+        this.advertising = advertising;
         this.templates = templates;
         this.renderer = renderer;
         this.sender = sender;
@@ -70,6 +72,13 @@ public class TestSendService {
         }
         if (subject == null || subject.isBlank() || body == null || body.isBlank()) {
             throw new IllegalArgumentException("subject and body are required (direct or via template)");
+        }
+
+        // 광고성 정보 표기 — 본 발송에서 붙는 그대로 미리 보여 준다
+        if (advertising.resolve(request.advertising())) {
+            advertising.assertSenderInfoPresent();
+            subject = advertising.labelSubject(subject);
+            body = advertising.appendSenderInfo(body);
         }
 
         // Sample variables so {{...}} placeholders render like a real delivery would.
