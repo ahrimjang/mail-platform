@@ -38,7 +38,9 @@ import java.util.Optional;
  * </ol>
  *
  * <p>거절(카드 한도·정지 등)은 원장에 FAILED 로 남기고 {@value #RETRY_INTERVAL_DAYS}일 뒤
- * 다시 시도한다(최대 {@value #MAX_RETRIES}회 — BILLING-policy 6절). 통신 장애처럼
+ * 다시 시도한다(최대 {@value #MAX_RETRIES}회 — BILLING-policy 6절). 재시도를 다 쓰면
+ * {@value #GRACE_DAYS}일의 유예를 두고(그동안 플랜·발송 유지), 유예가 끝나도 결제되지 않으면
+ * 무료 플랜으로 내린다. 데이터는 지우지 않는다 — 한도만 무료 플랜 기준이 된다. 통신 장애처럼
  * <b>결과를 알 수 없는 실패는 거절이 아니다</b>: 실패로 적지 않고 시도 차수도 올리지
  * 않은 채 claim 만 풀어, 다음 실행이 같은 주문번호로 다시 묻게 한다.
  */
@@ -50,6 +52,8 @@ public class BillingRenewalService {
     /** 거절 후 재시도 간격(일)과 횟수 — 첫 시도 + 재시도 3회 = 주기당 최대 4번. */
     static final int RETRY_INTERVAL_DAYS = 3;
     static final int MAX_RETRIES = 3;
+    /** 재시도 소진 뒤 플랜을 유지해 주는 유예 일수 — 마지막 거절일 + 7일이 유예 마지막 날. */
+    static final int GRACE_DAYS = 7;
     /** 한 번 실행에 처리할 구독 수 상한 — 남은 것은 다음 실행(매시)이 이어받는다. */
     static final int BATCH_LIMIT = 100;
     /**
@@ -86,7 +90,7 @@ public class BillingRenewalService {
     }
 
     /** 실행 한 번의 결과 — 로그·테스트용. */
-    public record Result(int charged, int declined, int deferred) {
+    public record Result(int charged, int declined, int deferred, int downgraded) {
     }
 
     /** 오늘 시도일이 된 구독을 전부 처리한다. 몇 번을 겹쳐 불러도 결과가 같다. */
@@ -116,10 +120,66 @@ public class BillingRenewalService {
                 deferred++;
             }
         }
-        if (charged + declined + deferred > 0) {
-            log.info("자동 갱신 청구: 승인 {} · 거절 {} · 보류 {}", charged, declined, deferred);
+        int downgraded = downgradeGraceExpired(today);
+        if (charged + declined + deferred + downgraded > 0) {
+            log.info("자동 갱신 청구: 승인 {} · 거절 {} · 보류 {} · 강등 {}", charged, declined, deferred, downgraded);
         }
-        return new Result(charged, declined, deferred);
+        return new Result(charged, declined, deferred, downgraded);
+    }
+
+    /**
+     * 유예가 끝난 구독을 무료 플랜으로 내린다. 플랜을 먼저 내리고 구독 행을 지운다 —
+     * 행 삭제(조건부 DELETE)가 claim 이라 안내는 한 번만 나가고, 그 사이에 중단돼도
+     * 다음 실행이 같은 일을 다시 해서 끝낸다(플랜 내리기는 몇 번 해도 같은 결과).
+     */
+    private int downgradeGraceExpired(LocalDate today) {
+        int downgraded = 0;
+        for (Subscription sub : subscriptions.findGraceExpired(today, BATCH_LIMIT)) {
+            try {
+                Workspace workspace = workspaces.findById(sub.workspaceId()).orElse(null);
+                Plan before = workspace == null ? null : workspace.getPlan();
+                if (workspace != null && before != Plan.STARTER) {
+                    workspace.changePlan(Plan.STARTER);
+                    workspaces.save(workspace);
+                }
+                if (subscriptions.deleteIfGraceExpired(sub, today)) {
+                    downgraded++;
+                    if (workspace != null) {
+                        notifier.downgraded(workspace.getId(), before == null ? Plan.STARTER : before);
+                        log.warn("결제 미납으로 무료 플랜 전환: workspace={} {}→STARTER", workspace.getId(), before);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("유예 만료 처리 실패: workspace={}", sub.workspaceId(), e);
+            }
+        }
+        return downgraded;
+    }
+
+    /**
+     * 카드를 바꾼 직후 — 결제가 밀려 있으면 예정일을 기다리지 않고 지금 한 번 청구한다.
+     * 콘솔(api) 경로에서 불리지만 워크스페이스 id 를 받아 처리하고, 이중 청구 방지는
+     * 스케줄러와 같은 claim·주문번호 규칙을 그대로 탄다.
+     *
+     * @return 이번 시도로 결제가 정상화됐으면 true
+     */
+    public boolean retryAfterCardChange(Long workspaceId) {
+        LocalDate today = LocalDate.now(clock);
+        Instant now = clock.instant();
+        Instant staleBefore = now.minus(STALE_CLAIM);
+        Subscription sub = subscriptions.find(workspaceId).orElse(null);
+        if (sub == null || !sub.isPastDue() || !subscriptions.makeDueNow(sub, today)) {
+            return false;
+        }
+        Subscription due = new Subscription(sub.workspaceId(), sub.periodDue(), today,
+                sub.failedAttempts(), sub.graceUntil());
+        try {
+            return subscriptions.claim(due, today, now, staleBefore) && renew(due, today) == Outcome.CHARGED;
+        } catch (Exception e) {
+            // 카드 등록 자체는 성공했다 — 재청구 실패가 등록 응답을 깨지 않게 한다(다음 실행이 이어받는다)
+            log.error("카드 교체 후 재청구 실패: workspace={}", workspaceId, e);
+            return false;
+        }
     }
 
     private enum Outcome { CHARGED, DECLINED, DEFERRED, SKIPPED }
@@ -142,14 +202,14 @@ public class BillingRenewalService {
                 subscriptions.advance(sub, nextDue(sub.periodDue(), today));
                 return Outcome.CHARGED;
             }
-            subscriptions.recordFailure(sub, nextAttempt(sub, today));
+            subscriptions.recordFailure(sub, nextAttempt(sub, today), graceUntil(sub, today));
             return Outcome.DECLINED;
         }
 
         if (workspace.getBillingKey() == null) {
             // 유료 구독인데 결제 수단이 없다 — PG 를 부를 수 없으니 거절과 같게 다룬다
             payments.save(Payment.failed(workspace.getId(), orderId, plan, price, "등록된 결제 카드가 없습니다."));
-            subscriptions.recordFailure(sub, nextAttempt(sub, today));
+            subscriptions.recordFailure(sub, nextAttempt(sub, today), graceUntil(sub, today));
             return Outcome.DECLINED;
         }
 
@@ -174,8 +234,11 @@ public class BillingRenewalService {
         } catch (PaymentGateway.PaymentGatewayException e) {
             payments.save(Payment.failed(workspace.getId(), orderId, plan, price, e.getMessage()));
             LocalDate retryAt = nextAttempt(sub, today);
-            if (subscriptions.recordFailure(sub, retryAt)) {
-                notifier.declined(workspace.getId(), plan, price, e.getMessage(), retryAt);
+            LocalDate grace = graceUntil(sub, today);
+            if (subscriptions.recordFailure(sub, retryAt, grace)) {
+                // 이미 유예 중이면 유예 마지막 날은 처음 값 그대로다(카드 교체 후 재거절)
+                notifier.declined(workspace.getId(), plan, price, e.getMessage(), retryAt,
+                        sub.graceUntil() != null ? sub.graceUntil() : grace);
             }
             log.warn("자동 갱신 거절: workspace={} order={} 사유={} 다음 시도={}",
                     workspace.getId(), orderId, e.getMessage(), retryAt == null ? "없음(소진)" : retryAt);
@@ -196,6 +259,11 @@ public class BillingRenewalService {
     static LocalDate nextDue(LocalDate periodDue, LocalDate today) {
         LocalDate next = periodDue.plusMonths(1);
         return next.isAfter(today) ? next : today.plusMonths(1);
+    }
+
+    /** 이번 거절로 재시도를 다 썼다면 유예 마지막 날, 아니면 null. */
+    private static LocalDate graceUntil(Subscription sub, LocalDate today) {
+        return sub.failedAttempts() >= MAX_RETRIES ? today.plusDays(GRACE_DAYS) : null;
     }
 
     /** 이번 거절 뒤의 다음 시도일 — 재시도를 다 썼으면 null. */

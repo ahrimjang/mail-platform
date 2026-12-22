@@ -39,8 +39,24 @@ public interface SubscriptionRepository {
     /** 청구 성공 — 주기를 {@code nextDue} 로 넘기고 claim 을 푼다. */
     boolean advance(Subscription seen, LocalDate nextDue);
 
-    /** 청구 거절 — 실패 횟수를 올리고 다음 시도일을 잡는다({@code null} = 재시도 소진). */
-    boolean recordFailure(Subscription seen, LocalDate nextAttemptAt);
+    /**
+     * 청구 거절 — 실패 횟수를 올리고 다음 시도일을 잡는다({@code null} = 재시도 소진).
+     * {@code graceUntil} 은 재시도를 다 썼을 때의 유예 마지막 날 — 이미 유예 중이면 기존 값을 지킨다
+     * (카드를 바꿔 다시 거절돼도 유예가 늘어나지 않는다).
+     */
+    boolean recordFailure(Subscription seen, LocalDate nextAttemptAt, LocalDate graceUntil);
+
+    /** 결제가 밀린 구독을 지금 다시 시도하게 한다(카드 교체 직후). 밀려 있지 않으면 false. */
+    boolean makeDueNow(Subscription seen, LocalDate today);
+
+    /** 유예가 끝난 구독 — 재시도를 다 썼고 유예 마지막 날이 지났다. */
+    List<Subscription> findGraceExpired(LocalDate today, int limit);
+
+    /** 유예 만료 처리의 claim — 여전히 유예 만료 상태일 때만 행을 지운다. 지운 쪽이 승자. */
+    boolean deleteIfGraceExpired(Subscription seen, LocalDate today);
+
+    /** 결제가 밀린 워크스페이스 전체 — 운영자 화면용. */
+    List<Subscription> findPastDue();
 
     /** 결과를 알 수 없는 실패(통신 장애) — 상태는 그대로 두고 claim 만 푼다. */
     void release(Subscription seen);

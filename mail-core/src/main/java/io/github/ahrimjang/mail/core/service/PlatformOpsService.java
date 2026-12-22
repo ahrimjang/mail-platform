@@ -356,11 +356,17 @@ public class PlatformOpsService {
         for (User u : operators) {
             memberCount.merge(u.getWorkspaceId(), 1L, Long::sum);
         }
-        return new Stats(monthlySent, window, lastActivity, owner, memberCount);
+        Map<Long, String> pastDue = new HashMap<>();
+        for (var sub : subscriptions.findPastDue()) {
+            pastDue.put(sub.workspaceId(), sub.nextAttemptAt() != null
+                    ? "재시도 " + sub.nextAttemptAt()
+                    : "유예 ~" + sub.graceUntil());
+        }
+        return new Stats(monthlySent, window, lastActivity, owner, memberCount, pastDue);
     }
 
     private record Stats(Map<Long, Long> monthlySent, Map<Long, long[]> window, Map<Long, Instant> lastActivity,
-                         Map<Long, User> owner, Map<Long, Long> memberCount) {
+                         Map<Long, User> owner, Map<Long, Long> memberCount, Map<Long, String> pastDue) {
     }
 
     private static OpsWorkspaceRow rowOf(Workspace w, Stats s) {
@@ -376,7 +382,8 @@ public class PlatformOpsService {
                 win[0], win[1],
                 s.lastActivity().get(w.getId()),
                 w.getSendingSuspendedAt(), w.getSuspensionReason(),
-                w.getBillingKey() != null, w.getApiKey() != null);
+                w.getBillingKey() != null, w.getApiKey() != null,
+                s.pastDue().get(w.getId()));
     }
 
     private OpsCampaignRow campaignRow(Campaign c, Map<Long, String> names) {

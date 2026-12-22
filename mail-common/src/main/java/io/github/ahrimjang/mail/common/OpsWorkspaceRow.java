@@ -31,7 +31,9 @@ public record OpsWorkspaceRow(
         Instant suspendedAt,
         String suspensionReason,
         boolean billingRegistered,
-        boolean apiKeyIssued
+        boolean apiKeyIssued,
+        /** 결제가 밀려 있으면 유예·재시도 요약("재시도 12/25" · "유예 ~1/2"), 정상이면 null. */
+        String billingPastDue
 ) {
     /** 최근 30일 바운스율(0~1). 시도가 없으면 0. */
     public double bounceRate30d() {

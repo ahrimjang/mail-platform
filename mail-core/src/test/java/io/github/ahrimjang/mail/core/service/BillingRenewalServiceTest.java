@@ -68,7 +68,7 @@ class BillingRenewalServiceTest {
     }
 
     private Subscription due(LocalDate periodDue, int failedAttempts) {
-        Subscription sub = new Subscription(WS, periodDue, TODAY, failedAttempts);
+        Subscription sub = new Subscription(WS, periodDue, TODAY, failedAttempts, null);
         when(subscriptions.findDue(eq(TODAY), any(Instant.class), anyInt())).thenReturn(List.of(sub));
         return sub;
     }
@@ -76,7 +76,7 @@ class BillingRenewalServiceTest {
     private void claimWon(Subscription sub) {
         when(subscriptions.claim(eq(sub), eq(TODAY), any(Instant.class), any(Instant.class))).thenReturn(true);
         lenient().when(subscriptions.advance(any(), any())).thenReturn(true);
-        lenient().when(subscriptions.recordFailure(any(), any())).thenReturn(true);
+        lenient().when(subscriptions.recordFailure(any(), any(), any())).thenReturn(true);
     }
 
     @Test
@@ -138,8 +138,8 @@ class BillingRenewalServiceTest {
         verify(payments).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo("FAILED");
         assertThat(saved.getValue().getFailReason()).isEqualTo("한도 초과");
-        verify(subscriptions).recordFailure(sub, TODAY.plusDays(3));
-        verify(notifier).declined(WS, Plan.STANDARD, 9_900, "한도 초과", TODAY.plusDays(3));
+        verify(subscriptions).recordFailure(sub, TODAY.plusDays(3), null);
+        verify(notifier).declined(WS, Plan.STANDARD, 9_900, "한도 초과", TODAY.plusDays(3), null);
         verify(subscriptions, never()).advance(any(), any());
     }
 
@@ -165,7 +165,9 @@ class BillingRenewalServiceTest {
 
         service.renewDue();
 
-        verify(subscriptions).recordFailure(sub, null);
+        // 재시도를 다 썼다 — 다음 시도일 없이 7일 유예가 시작된다
+        verify(subscriptions).recordFailure(sub, null, TODAY.plusDays(7));
+        verify(notifier).declined(WS, Plan.STANDARD, 9_900, "정지된 카드", null, TODAY.plusDays(7));
     }
 
     @Test
@@ -180,7 +182,7 @@ class BillingRenewalServiceTest {
 
         assertThat(result.deferred()).isEqualTo(1);
         verify(payments, never()).save(any());
-        verify(subscriptions, never()).recordFailure(any(), any());
+        verify(subscriptions, never()).recordFailure(any(), any(), any());
         verify(subscriptions, never()).advance(any(), any());
         verify(subscriptions).release(sub);
     }
@@ -222,12 +224,88 @@ class BillingRenewalServiceTest {
         assertThat(result.deferred()).isEqualTo(1);
         verify(subscriptions, never()).advance(any(), any());
         verify(subscriptions, never()).release(any());
-        verify(subscriptions, never()).recordFailure(any(), any());
+        verify(subscriptions, never()).recordFailure(any(), any(), any());
     }
 
     @Test
     void endOfMonthDueDates_clampToTheShorterMonth() {
         assertThat(BillingRenewalService.nextDue(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 1, 31)))
                 .isEqualTo(LocalDate.of(2027, 2, 28));
+    }
+
+    // ── 유예·강등·카드 교체 ─────────────────────────────────────────────
+
+    @Test
+    void whenTheGracePeriodHasPassed_theWorkspaceDropsToTheFreePlan_andIsToldOnce() {
+        workspace.setPlan(Plan.PRO);
+        workspace.setSendRatePerSec(50);
+        Subscription expired = new Subscription(WS, LocalDate.of(2027, 1, 1), null, 4, TODAY.minusDays(1));
+        when(subscriptions.findGraceExpired(eq(TODAY), anyInt())).thenReturn(List.of(expired));
+        when(subscriptions.deleteIfGraceExpired(expired, TODAY)).thenReturn(true);
+
+        BillingRenewalService.Result result = service.renewDue();
+
+        assertThat(result.downgraded()).isEqualTo(1);
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
+        assertThat(workspace.getSendRatePerSec()).isEqualTo(5);     // 한도만 무료 플랜 기준으로
+        verify(workspaces).save(workspace);
+        verify(notifier).downgraded(WS, Plan.PRO);
+        verify(gateway, never()).chargeBilling(any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    void ifAnotherWorkerAlreadyFinishedTheDowngrade_noSecondNoticeIsSent() {
+        workspace.setPlan(Plan.STARTER);
+        Subscription expired = new Subscription(WS, LocalDate.of(2027, 1, 1), null, 4, TODAY.minusDays(1));
+        when(subscriptions.findGraceExpired(eq(TODAY), anyInt())).thenReturn(List.of(expired));
+        when(subscriptions.deleteIfGraceExpired(expired, TODAY)).thenReturn(false);
+
+        BillingRenewalService.Result result = service.renewDue();
+
+        assertThat(result.downgraded()).isZero();
+        verify(notifier, never()).downgraded(any(), any());
+    }
+
+    @Test
+    void afterACardChange_anOverdueSubscriptionIsChargedImmediately_andBecomesActiveAgain() {
+        // 재시도를 다 쓰고 유예 중 — 예정된 시도일이 없어도 새 카드로 바로 청구한다
+        Subscription overdue = new Subscription(WS, LocalDate.of(2027, 1, 10), null, 4, TODAY.plusDays(3));
+        when(subscriptions.find(WS)).thenReturn(Optional.of(overdue));
+        when(subscriptions.makeDueNow(overdue, TODAY)).thenReturn(true);
+        when(subscriptions.claim(any(), eq(TODAY), any(Instant.class), any(Instant.class))).thenReturn(true);
+        when(subscriptions.advance(any(), any())).thenReturn(true);
+        when(gateway.chargeBilling(any(), any(), anyInt(), eq("ws7-renew-20270110-4"), any())).thenReturn("pay-9");
+
+        boolean recovered = service.retryAfterCardChange(WS);
+
+        assertThat(recovered).isTrue();
+        verify(subscriptions).advance(any(), eq(LocalDate.of(2027, 2, 10)));
+    }
+
+    @Test
+    void aCardChange_doesNotChargeASubscriptionThatIsNotOverdue() {
+        when(subscriptions.find(WS)).thenReturn(Optional.of(
+                new Subscription(WS, TODAY.plusDays(10), TODAY.plusDays(10), 0, null)));
+
+        assertThat(service.retryAfterCardChange(WS)).isFalse();
+
+        verify(subscriptions, never()).makeDueNow(any(), any());
+        verify(gateway, never()).chargeBilling(any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aDeclineDuringGrace_keepsTheOriginalGraceDeadlineInTheNotice() {
+        LocalDate originalGrace = TODAY.plusDays(3);
+        Subscription overdue = new Subscription(WS, LocalDate.of(2027, 1, 10), null, 4, originalGrace);
+        when(subscriptions.find(WS)).thenReturn(Optional.of(overdue));
+        when(subscriptions.makeDueNow(overdue, TODAY)).thenReturn(true);
+        when(subscriptions.claim(any(), eq(TODAY), any(Instant.class), any(Instant.class))).thenReturn(true);
+        when(subscriptions.recordFailure(any(), any(), any())).thenReturn(true);
+        when(gateway.chargeBilling(any(), any(), anyInt(), any(), any()))
+                .thenThrow(new PaymentGateway.PaymentGatewayException("한도 초과"));
+
+        assertThat(service.retryAfterCardChange(WS)).isFalse();
+
+        verify(notifier).declined(WS, Plan.STANDARD, 9_900, "한도 초과", null, originalGrace);
     }
 }

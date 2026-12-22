@@ -86,6 +86,7 @@ export default function OpsWorkspace() {
         <div className="op-list-head"><b>계정·연동</b></div>
         <div className="op-infogrid">
           {row("결제 카드", w.billingRegistered ? "등록됨" : "미등록")}
+          {row("결제 상태", w.billingPastDue ? `결제 실패 — ${w.billingPastDue}` : "정상")}
           {row("구독 API 키", w.apiKeyIssued ? "발급됨" : "미발급")}
           {row("최근 활동", fmtDateTime(w.lastActivityAt))}
           {row("가입", fmtDateTime(w.createdAt))}

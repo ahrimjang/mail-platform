@@ -57,6 +57,12 @@ public class BillingController {
         return receipt == null ? ResponseEntity.ok().build() : ResponseEntity.ok(receipt);
     }
 
+    /** 정기결제 상태 — 콘솔 배너가 페이지 이동마다 가볍게 조회한다. */
+    @GetMapping("/status")
+    public io.github.ahrimjang.mail.common.BillingStatusView status() {
+        return billing.status();
+    }
+
     /** 결제 이력 — 성공/실패 전부. */
     @GetMapping("/payments")
     public List<PaymentView> payments() {

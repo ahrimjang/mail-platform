@@ -50,12 +50,18 @@ public class BillingNotifier {
                 "결제 이력 보기"));
     }
 
-    /** 월 갱신 결제가 거절됐다. {@code retryAt} 이 null 이면 자동 재시도를 다 썼다. */
-    public void declined(Long workspaceId, Plan plan, int amountKrw, String reason, LocalDate retryAt) {
+    /**
+     * 월 갱신 결제가 거절됐다. {@code retryAt} 이 null 이면 자동 재시도를 다 썼고,
+     * 그때는 {@code graceUntil}(유예 마지막 날)까지 결제되지 않으면 무료 플랜으로 내려간다.
+     */
+    public void declined(Long workspaceId, Plan plan, int amountKrw, String reason,
+                         LocalDate retryAt, LocalDate graceUntil) {
         String amount = String.format("%,d원", amountKrw);
         String next = retryAt != null
                 ? retryAt.format(DAY) + "에 다시 결제를 시도합니다."
-                : "자동 재시도가 모두 실패했습니다. 카드를 다시 등록해주세요.";
+                : "자동 재시도가 모두 실패했습니다. "
+                        + (graceUntil == null ? "" : graceUntil.format(DAY) + "까지 결제되지 않으면 무료 플랜으로 전환됩니다. ")
+                        + "카드를 다시 등록하면 바로 결제를 시도합니다.";
         notifications.billingEvent(workspaceId, NotificationService.TYPE_BILLING_FAILED,
                 plan.name() + " 플랜 월 요금 " + amount + " 결제에 실패했어요 — " + reason + " " + next);
         mailAdmins(workspaceId, "[Outpace] 결제 실패 안내 — 카드를 확인해주세요", mail(
@@ -64,6 +70,19 @@ public class BillingNotifier {
                         + "사유: " + escape(reason) + "<br><br>" + next
                         + "<br>카드 한도·유효기간을 확인하시거나, 관리 페이지에서 다른 카드를 등록해주세요.",
                 "결제 카드 확인하기"));
+    }
+
+    /** 유예가 끝나 무료 플랜으로 내려갔다. */
+    public void downgraded(Long workspaceId, Plan from) {
+        notifications.billingEvent(workspaceId, NotificationService.TYPE_BILLING_DOWNGRADED,
+                "결제가 확인되지 않아 " + from.name() + " 플랜에서 무료 플랜으로 전환됐어요. 데이터는 그대로 보존됩니다.");
+        mailAdmins(workspaceId, "[Outpace] 무료 플랜으로 전환됐습니다", mail(
+                "무료 플랜으로 전환됐습니다",
+                "<b>" + from.name() + " 플랜</b> 월 요금이 유예 기간 안에 결제되지 않아 무료 플랜으로 전환됐습니다.<br><br>"
+                        + "연락처·캠페인·분석 데이터는 모두 그대로 보존됩니다. 다만 월 발송량·연락처·멤버 한도가 "
+                        + "무료 플랜 기준으로 적용돼, 한도를 넘는 상태에서는 새 발송 등록과 추가가 제한됩니다.<br>"
+                        + "카드를 등록하고 플랜을 다시 올리면 바로 이전처럼 사용할 수 있습니다.",
+                "플랜 다시 올리기"));
     }
 
     private void mailAdmins(Long workspaceId, String subject, String body) {

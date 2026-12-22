@@ -50,6 +50,7 @@ class BillingServiceTest {
     private WorkspaceContext ctx;
 
     @Mock io.github.ahrimjang.mail.core.port.SubscriptionRepository subscriptions;
+    @Mock BillingRenewalService renewals;
     @InjectMocks
     private BillingService service;
 
@@ -73,6 +74,7 @@ class BillingServiceTest {
 
         assertThat(workspace.getBillingKey()).isEqualTo("bk-xyz");
         verify(workspaces).save(workspace);
+        verify(renewals).retryAfterCardChange(WS);   // 밀린 결제가 있으면 새 카드로 바로 청구
     }
 
     @Test

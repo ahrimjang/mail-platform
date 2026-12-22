@@ -317,6 +317,14 @@ export interface WorkspaceView {
   nextBillingDate: string | null; // 다음 자동 결제일(YYYY-MM-DD); null = 자동 갱신 대상 아님
 }
 
+// 정기결제 상태 (mail-common BillingStatusView 미러) — 콘솔 상단 배너의 재료
+export interface BillingStatusView {
+  status: "ACTIVE" | "PAST_DUE" | null; // null = 자동 갱신 대상 아님
+  nextBillingDate: string | null;
+  nextRetryDate: string | null;         // PAST_DUE 인데 null 이면 재시도 소진(유예 중)
+  graceUntil: string | null;            // 이날까지 결제되지 않으면 무료 플랜으로 전환
+}
+
 // ---- 플랫폼 운영자 콘솔 (/ops — 테넌트를 넘나드는 조회·조치, mail-common Ops* 미러) ----
 
 export interface OpsWorkspaceRow {
@@ -336,6 +344,7 @@ export interface OpsWorkspaceRow {
   suspensionReason: string | null;
   billingRegistered: boolean;
   apiKeyIssued: boolean;
+  billingPastDue: string | null;  // 결제가 밀려 있으면 요약("재시도 2026-12-25" · "유예 ~2027-01-02")
 }
 
 export interface OpsCampaignRow {

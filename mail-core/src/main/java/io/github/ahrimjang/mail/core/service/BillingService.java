@@ -38,12 +38,14 @@ public class BillingService {
     private final ContactRepository contacts;
     private final UserRepository users;
     private final SubscriptionRepository subscriptions;
+    private final BillingRenewalService renewals;
     private final WorkspaceContext ctx;
 
     public BillingService(WorkspaceRepository workspaces, PaymentRepository payments,
                           PaymentGateway gateway, ContactRepository contacts,
                           UserRepository users, SubscriptionRepository subscriptions,
-                          WorkspaceContext ctx) {
+                          BillingRenewalService renewals, WorkspaceContext ctx) {
+        this.renewals = renewals;
         this.subscriptions = subscriptions;
         this.workspaces = workspaces;
         this.payments = payments;
@@ -76,6 +78,10 @@ public class BillingService {
         workspace.setBillingKey(billingKey);
         workspaces.save(workspace);
         log.info("빌링키 등록: workspace={}", workspace.getId());
+        // 결제가 밀려 있었다면 새 카드로 바로 한 번 청구한다 — 다음 재시도일까지 기다리게 하지 않는다
+        if (renewals.retryAfterCardChange(workspace.getId())) {
+            log.info("카드 교체 후 미납 결제 정상화: workspace={}", workspace.getId());
+        }
     }
 
     /**
@@ -133,6 +139,20 @@ public class BillingService {
             payments.save(Payment.failed(workspace.getId(), orderId, target, amount, e.getMessage()));
             throw new IllegalStateException("결제에 실패했습니다: " + e.getMessage());
         }
+    }
+
+    /**
+     * 콘솔 배너용 결제 상태 — 멤버 누구나 본다(배너는 전원에게 보이되 조치는 ADMIN 이 한다).
+     * 자동 갱신 대상이 아니면 status 가 null.
+     */
+    public io.github.ahrimjang.mail.common.BillingStatusView status() {
+        return subscriptions.find(ctx.currentWorkspaceId())
+                .map(s -> new io.github.ahrimjang.mail.common.BillingStatusView(
+                        s.isPastDue() ? "PAST_DUE" : "ACTIVE",
+                        s.periodDue().toString(),
+                        s.isPastDue() && s.nextAttemptAt() != null ? s.nextAttemptAt().toString() : null,
+                        s.graceUntil() == null ? null : s.graceUntil().toString()))
+                .orElse(new io.github.ahrimjang.mail.common.BillingStatusView(null, null, null, null));
     }
 
     /** 결제 이력 (ADMIN) — 성공/실패 전부, 최신부터. */

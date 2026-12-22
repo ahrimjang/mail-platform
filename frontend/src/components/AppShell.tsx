@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../outpace/auth";
-import type { NotificationFeedView } from "../types";
+import type { BillingStatusView, NotificationFeedView } from "../types";
+
+/** "2026-12-25" → "12월 25일" (배너용 — 연도는 생략) */
+function fmtDay(iso: string): string {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${m}월 ${d}일`;
+}
 
 /* Top navigation shell shared by dashboard / campaigns / templates.
    Editors render outside this shell (full-screen), matching the handoff. */
@@ -24,6 +30,8 @@ export default function AppShell() {
   // 가볍게 재확인해서 다른 탭에서 인증을 마치면 배너가 사라지게 한다.
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
   const [resent, setResent] = useState(false);
+  // 결제 실패 배너 — 정기결제가 밀려 있을 때만 값이 있다. 인증 배너와 같은 박자로 재확인
+  const [billing, setBilling] = useState<BillingStatusView | null>(null);
   // 모바일 햄버거 — 720px 이하에서 op-navlinks 가 숨고 이 드로어가 대신한다
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // 플랫폼 운영자 — "운영" 메뉴 노출 여부. 세션당 한 번 조회(권한은 서버가 매 호출 검사)
@@ -53,6 +61,15 @@ export default function AppShell() {
     api("/api/me/email-verification")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (alive && d) setEmailVerified(d.verified); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [pathname]);
+
+  useEffect(() => {
+    let alive = true;
+    api("/api/billing/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive) setBilling(d && d.status === "PAST_DUE" ? d : null); })
       .catch(() => {});
     return () => { alive = false; };
   }, [pathname]);
@@ -238,6 +255,22 @@ export default function AppShell() {
                                fontWeight: 700, color: "#713f12", textDecoration: "underline", padding: 0 }}>
                 인증 메일 재발송
               </button>}
+        </div>
+      )}
+      {billing && (
+        <div style={{ background: "#fee2e2", borderBottom: "1px solid #fca5a5", padding: "9px 24px",
+                      fontSize: 13, textAlign: "center", color: "#7f1d1d" }}>
+          월 요금 결제에 실패했어요 —{" "}
+          {billing.nextRetryDate
+            ? <>{fmtDay(billing.nextRetryDate)}에 다시 결제를 시도합니다.</>
+            : billing.graceUntil
+              ? <><b>{fmtDay(billing.graceUntil)}</b>까지 결제되지 않으면 무료 플랜으로 전환됩니다.</>
+              : <>카드를 확인해주세요.</>}{" "}
+          <button onClick={() => nav("/settings")}
+                  style={{ background: "none", border: "none", cursor: "pointer", font: "inherit",
+                           fontWeight: 700, color: "#7f1d1d", textDecoration: "underline", padding: 0 }}>
+            결제 카드 확인
+          </button>
         </div>
       )}
       <main className="op-main">

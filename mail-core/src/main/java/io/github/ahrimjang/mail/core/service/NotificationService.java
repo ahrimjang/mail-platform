@@ -91,6 +91,7 @@ public class NotificationService {
 
     static final String TYPE_BILLING_RENEWED = "BILLING_RENEWED";
     static final String TYPE_BILLING_FAILED = "BILLING_FAILED";
+    static final String TYPE_BILLING_DOWNGRADED = "BILLING_DOWNGRADED";
 
     static final String TYPE_PLATFORM_ALERT = "PLATFORM_ALERT";
 

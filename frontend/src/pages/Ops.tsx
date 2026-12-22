@@ -122,7 +122,14 @@ function WorkspacesTab({ onForbidden }: { onForbidden: () => void }) {
               <span className="strong" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.name}</span>
               <span className="faint">#{w.id} · 가입 {fmtDate(w.createdAt)} · 멤버 {w.memberCount}</span>
             </span>
-            <span><span className="op-minibadge blue">{PLAN_LABEL[w.plan] ?? w.plan}</span></span>
+            <span>
+              <span className="op-minibadge blue">{PLAN_LABEL[w.plan] ?? w.plan}</span>
+              {w.billingPastDue && (
+                <span className="faint" style={{ display: "block", color: "var(--op-red, #dc2626)" }}>
+                  결제 실패 · {w.billingPastDue}
+                </span>
+              )}
+            </span>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.ownerEmail ?? "–"}</span>
               {w.ownerEmail && !w.ownerVerified && <span className="faint" style={{ color: "var(--op-amber)" }}>이메일 미인증</span>}

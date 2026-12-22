@@ -25,7 +25,8 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
             rs.getLong("workspace_id"),
             rs.getDate("period_due").toLocalDate(),
             rs.getDate("next_attempt_at") == null ? null : rs.getDate("next_attempt_at").toLocalDate(),
-            rs.getInt("failed_attempts"));
+            rs.getInt("failed_attempts"),
+            rs.getDate("grace_until") == null ? null : rs.getDate("grace_until").toLocalDate());
 
     private final JdbcTemplate jdbc;
 
@@ -36,7 +37,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     @Override
     public Optional<Subscription> find(Long workspaceId) {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
                   from workspace_subscriptions where workspace_id = ?
                 """, MAPPER, workspaceId).stream().findFirst();
     }
@@ -50,6 +51,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
                    set period_due = excluded.period_due,
                        next_attempt_at = excluded.next_attempt_at,
                        failed_attempts = 0,
+                       grace_until = null,
                        claimed_at = null,
                        updated_at = now()
                 """, workspaceId, Date.valueOf(periodDue), Date.valueOf(periodDue));
@@ -72,7 +74,7 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> findDue(LocalDate today, Instant staleBefore, int limit) {
         return jdbc.query("""
-                select workspace_id, period_due, next_attempt_at, failed_attempts
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
                   from workspace_subscriptions
                  where next_attempt_at <= ?
                    and (claimed_at is null or claimed_at < ?)
@@ -98,21 +100,63 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
         return jdbc.update("""
                 update workspace_subscriptions
                    set period_due = ?, next_attempt_at = ?, failed_attempts = 0,
-                       claimed_at = null, updated_at = now()
+                       grace_until = null, claimed_at = null, updated_at = now()
                  where workspace_id = ? and period_due = ?
                 """, Date.valueOf(nextDue), Date.valueOf(nextDue),
                 seen.workspaceId(), Date.valueOf(seen.periodDue())) == 1;
     }
 
     @Override
-    public boolean recordFailure(Subscription seen, LocalDate nextAttemptAt) {
+    public boolean recordFailure(Subscription seen, LocalDate nextAttemptAt, LocalDate graceUntil) {
         return jdbc.update("""
                 update workspace_subscriptions
                    set failed_attempts = failed_attempts + 1, next_attempt_at = ?,
+                       grace_until = coalesce(grace_until, ?),
                        claimed_at = null, updated_at = now()
                  where workspace_id = ? and period_due = ? and failed_attempts = ?
                 """, nextAttemptAt == null ? null : Date.valueOf(nextAttemptAt),
+                graceUntil == null ? null : Date.valueOf(graceUntil),
                 seen.workspaceId(), Date.valueOf(seen.periodDue()), seen.failedAttempts()) == 1;
+    }
+
+    @Override
+    public boolean makeDueNow(Subscription seen, LocalDate today) {
+        return jdbc.update("""
+                update workspace_subscriptions
+                   set next_attempt_at = ?, updated_at = now()
+                 where workspace_id = ? and period_due = ? and failed_attempts = ?
+                   and failed_attempts > 0
+                """, Date.valueOf(today), seen.workspaceId(), Date.valueOf(seen.periodDue()),
+                seen.failedAttempts()) == 1;
+    }
+
+    @Override
+    public List<Subscription> findGraceExpired(LocalDate today, int limit) {
+        return jdbc.query("""
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                  from workspace_subscriptions
+                 where next_attempt_at is null and grace_until < ?
+                 order by grace_until, workspace_id
+                 limit ?
+                """, MAPPER, Date.valueOf(today), limit);
+    }
+
+    @Override
+    public boolean deleteIfGraceExpired(Subscription seen, LocalDate today) {
+        return jdbc.update("""
+                delete from workspace_subscriptions
+                 where workspace_id = ? and period_due = ?
+                   and next_attempt_at is null and grace_until < ?
+                """, seen.workspaceId(), Date.valueOf(seen.periodDue()), Date.valueOf(today)) == 1;
+    }
+
+    @Override
+    public List<Subscription> findPastDue() {
+        return jdbc.query("""
+                select workspace_id, period_due, next_attempt_at, failed_attempts, grace_until
+                  from workspace_subscriptions
+                 where failed_attempts > 0
+                """, MAPPER);
     }
 
     @Override
