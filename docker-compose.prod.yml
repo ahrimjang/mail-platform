@@ -147,6 +147,8 @@ services:
       APP_MAIL_WARMUP_ENABLED: ${APP_MAIL_WARMUP_ENABLED:-true}
       # 플랫폼 운영자(/ops) 부트스트랩 — 쉼표 구분 이메일, 기동 시 부여(멱등)
       APP_PLATFORM_OPERATORS: ${APP_PLATFORM_OPERATORS:-}
+      # 플랫폼 전체 일 발송 상한 — 발송 비용의 천장. 유료 고객이 늘면 .env 에서 올린다(0 = 무제한)
+      APP_PLATFORM_DAILY_SEND_CAP: ${APP_PLATFORM_DAILY_SEND_CAP:-5000}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       # 기본값은 토스 문서의 공용 테스트 키(실결제 없음) — application.yml 과 동일
       TOSS_CLIENT_KEY: ${TOSS_CLIENT_KEY:-test_ck_docs_Ovk5rk1EwkEbP0W43n07xlzm}

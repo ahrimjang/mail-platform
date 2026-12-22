@@ -58,6 +58,7 @@ public class CampaignService {
     private final SendingSuspensionService suspensionGuard;
     private final SenderPolicy senderPolicy;
     private final SendingWarmupService warmup;
+    private final PlatformSendCapService platformCap;
 
     public CampaignService(CampaignRepository campaigns, MailMessageRepository messages, EmailEventRepository events,
                            MailQueue mailQueue, TemplateRepository templates, ContactRepository contacts,
@@ -65,7 +66,8 @@ public class CampaignService {
                            WorkspaceContext ctx, PlanLimits planLimits,
                            EmailVerificationService verification, EmailDraftService emailDrafts,
                            SendingSuspensionService suspensionGuard, SenderPolicy senderPolicy,
-                           SendingWarmupService warmup) {
+                           SendingWarmupService warmup, PlatformSendCapService platformCap) {
+        this.platformCap = platformCap;
         this.ctx = ctx;
         this.campaigns = campaigns;
         this.messages = messages;
@@ -105,6 +107,9 @@ public class CampaignService {
         // 진행 중 캠페인은 끝까지). 그래서 "지금까지"가 아니라 "지금까지 + 이번 대상"으로
         // 예산을 본다. 정책: docs/BILLING-policy.md 4절.
         planLimits.assertCampaignRegistrationAllowed(ctx.currentWorkspaceId(), targetCount);
+        // 플랫폼 전체 일 발송 상한 — 테넌트 자신의 게이트를 다 통과한 뒤에 본다
+        // (자기 한도에 걸린 등록이 "서비스가 가득 찼다"는 안내를 받지 않게)
+        platformCap.assertWithinDailyCap(targetCount);
         // 플랜 기능 게이팅 — A/B·세그먼트는 요청 필드로 판정 (임시저장은 자유,
         // 발송 등록이 관문)
         planLimits.assertCampaignFeaturesAllowed(ctx.currentWorkspaceId(), request);

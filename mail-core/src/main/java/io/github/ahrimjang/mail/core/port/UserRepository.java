@@ -35,4 +35,7 @@ public interface UserRepository {
      * 첫 ADMIN(문의 연락처)을 뽑는 데 쓴다. 테넌트 격리의 의도적 예외.
      */
     java.util.List<User> findByRole(String role);
+
+    /** 플랫폼 운영자 전원 — 플랫폼 차원의 경보를 받을 사람들. */
+    java.util.List<User> findPlatformOperators();
 }

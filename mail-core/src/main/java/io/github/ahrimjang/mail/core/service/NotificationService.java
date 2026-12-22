@@ -92,6 +92,15 @@ public class NotificationService {
     static final String TYPE_BILLING_RENEWED = "BILLING_RENEWED";
     static final String TYPE_BILLING_FAILED = "BILLING_FAILED";
 
+    static final String TYPE_PLATFORM_ALERT = "PLATFORM_ALERT";
+
+    /** 플랫폼 운영자에게 가는 경보 — 운영자 본인의 워크스페이스 알림함에 넣는다. */
+    public void platformAlert(Long operatorWorkspaceId, String title) {
+        if (operatorWorkspaceId != null) {
+            publish(operatorWorkspaceId, TYPE_PLATFORM_ALERT, title);
+        }
+    }
+
     public void billingEvent(Long workspaceId, String type, String title) {
         publish(workspaceId, type, title);
     }

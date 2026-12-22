@@ -88,6 +88,8 @@ class CampaignServiceTest {
     @Mock
     private SendingWarmupService warmup;   // mock 기본 no-op = 워밍업 통과
 
+    @Mock
+    private PlatformSendCapService platformCap;
     @InjectMocks
     private CampaignService service;
 

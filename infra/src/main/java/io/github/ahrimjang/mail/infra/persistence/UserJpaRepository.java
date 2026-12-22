@@ -19,4 +19,6 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
 
     /** 플랫폼 운영자 화면 — 역할별 전 테넌트 사용자, 가입순. */
     java.util.List<UserEntity> findByRoleOrderByCreatedAtAsc(String role);
+
+    java.util.List<UserEntity> findByPlatformRoleOrderByCreatedAtAsc(String platformRole);
 }

@@ -56,6 +56,12 @@ public class JpaUserRepository implements UserRepository {
     }
 
     @Override
+    public java.util.List<User> findPlatformOperators() {
+        return jpa.findByPlatformRoleOrderByCreatedAtAsc(User.PLATFORM_OPERATOR).stream()
+                .map(this::toDomain).toList();
+    }
+
+    @Override
     public java.util.List<User> findByRole(String role) {
         return jpa.findByRoleOrderByCreatedAtAsc(role).stream().map(this::toDomain).toList();
     }

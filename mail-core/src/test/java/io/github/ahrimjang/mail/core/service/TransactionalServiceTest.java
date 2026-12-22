@@ -64,6 +64,8 @@ class TransactionalServiceTest {
     private SendingSuspensionService suspensionGuard;   // mock 기본 no-op = 정지 아님
 
     @Mock
+    private PlatformSendCapService platformCap;   // mock 기본 no-op = 상한 여유
+    @Mock
     private PlanLimits planLimits;   // mock 기본 no-op = 한도 여유
 
     private TransactionalService service;
@@ -72,7 +74,7 @@ class TransactionalServiceTest {
     void setUp() {
         // Real renderer on purpose: the contract under test includes actual {{var}} substitution.
         service = new TransactionalService(templates, campaigns, messages, mailQueue, new TemplateRenderer(), ctx, verification, suspensionGuard,
-                planLimits, new TransactionalRateLimiter());
+                planLimits, new TransactionalRateLimiter(), platformCap);
         org.mockito.Mockito.lenient().when(planLimits.planOf(WS)).thenReturn(io.github.ahrimjang.mail.core.domain.Plan.STARTER);
     }
 

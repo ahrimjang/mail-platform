@@ -88,6 +88,9 @@ app:
     # 플랫폼 운영자(/ops — 테넌트 넘나드는 정지·플랜·중단) 부트스트랩. 쉼표 구분 이메일.
     # 기동 시 users.platform_role 에 부여(멱등, 회수 없음). 비우면 아무도 운영자가 아니다.
     operators: ${APP_PLATFORM_OPERATORS:}
+    # 플랫폼 전체 일 발송 상한(전 테넌트 합산 SENT). 닿으면 그날의 신규 캠페인 등록·트랜잭셔널
+    # 호출을 거부한다(진행 중 캠페인은 완주). 0 = 무제한(개발 기본).
+    daily-send-cap: ${APP_PLATFORM_DAILY_SEND_CAP:0}
   mail:
     # 발신 주소 허용 도메인. 미설정(개발 기본)이면 제한 없음 — MailHog 는 아무
     # 주소나 받는다. 운영은 SES 검증 도메인으로 반드시 설정(예: outpacemail.com),

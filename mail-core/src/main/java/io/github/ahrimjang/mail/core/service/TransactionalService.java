@@ -38,12 +38,14 @@ public class TransactionalService {
     private final SendingSuspensionService suspensionGuard;
     private final PlanLimits planLimits;
     private final TransactionalRateLimiter rateLimiter;
+    private final PlatformSendCapService platformCap;
 
     public TransactionalService(TemplateRepository templates, CampaignRepository campaigns,
                                 MailMessageRepository messages, MailQueue mailQueue, TemplateRenderer renderer,
                            WorkspaceContext ctx, EmailVerificationService verification,
                            SendingSuspensionService suspensionGuard, PlanLimits planLimits,
-                           TransactionalRateLimiter rateLimiter) {
+                           TransactionalRateLimiter rateLimiter, PlatformSendCapService platformCap) {
+        this.platformCap = platformCap;
         this.planLimits = planLimits;
         this.rateLimiter = rateLimiter;
         this.ctx = ctx;
@@ -75,6 +77,8 @@ public class TransactionalService {
         // 플랜 월 한도 — 캠페인 등록과 같은 검사(대상 1명)
         Long workspaceId = ctx.currentWorkspaceId();
         planLimits.assertCampaignRegistrationAllowed(workspaceId, 1);
+        // 플랫폼 전체 일 발송 상한
+        platformCap.assertWithinDailyCap(1);
         // 분당 호출 상한 — 맨 마지막에 둔다(다른 게이트에서 거부된 요청이 호출 예산을 쓰지 않게)
         rateLimiter.acquire(workspaceId, planLimits.planOf(workspaceId));
         Template template = templates.findById(request.templateId())
