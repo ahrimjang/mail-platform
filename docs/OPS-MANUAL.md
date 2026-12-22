@@ -96,6 +96,84 @@ docker compose -f docker-compose.prod.yml ps   # 전부 Up/healthy 확인
 docker compose -f docker-compose.prod.yml exec postgres pg_dump -U maildb maildb | gzip > ~/maildb-$(date +%F).sql.gz
 ```
 
+### 4.1 두 가지 백업의 역할 (2026-12-22)
+
+| | Lightsail 스냅샷 | DB 일일 덤프 (`docs/ops/db-backup.sh`) |
+|---|---|---|
+| 담는 것 | 디스크 전체(DB·업로드·인증서·`.env`) | Postgres `maildb` 하나 |
+| 두는 곳 | AWS(서버 밖) | **서버 디스크**(`~/db-backups`, 최근 7개) |
+| 쓰는 때 | 서버·디스크가 죽었을 때 | 서버는 멀쩡한데 데이터만 되돌려야 할 때(실수로 삭제·잘못된 수정·마이그레이션 사고) |
+| 되돌리는 범위 | 서버 전체를 스냅샷 시점으로 | DB 전체, 또는 테이블을 골라서 |
+| 비용 | 스냅샷 용량 요금 | 없음(디스크 일부 사용) |
+
+**덤프는 스냅샷을 대신하지 못한다** — 같은 디스크에 있으므로 디스크 장애에는 같이 사라진다. 서버 밖에도
+덤프를 두려면 S3 등 외부 저장소가 필요하고 요금이 붙는다(미도입 — 결정 사항).
+
+### 4.2 일일 덤프 설치 (서버에서 한 번)
+
+스크립트는 저장소에 있고(`git reset --hard` 로 배포 때마다 최신이 된다), cron 등록만 서버에서 한다.
+
+```bash
+# 1) 한 번 손으로 돌려 본다 — "완료 — maildb-….dump (NNMB), 보관 1/7개" 가 나와야 한다
+bash ~/mail-platform/docs/ops/db-backup.sh
+
+# 2) cron 등록 — 매일 03:30 (보존 작업 04:30, 스냅샷 03:00 무렵과 겹치지 않게)
+crontab -e
+30 3 * * * bash $HOME/mail-platform/docs/ops/db-backup.sh >> $HOME/db-backups/backup.log 2>&1
+```
+
+- 보관 개수·위치는 환경변수로 바꾼다: `KEEP=14 BACKUP_DIR=/data/db-backups bash …/db-backup.sh`
+- 디스크 여유가 5GB(`MIN_FREE_MB`) 아래면 덤프를 뜨지 않고 실패로 끝난다 — 백업이 디스크를 채워 서비스를 멈추지 않게.
+- 덤프에는 회원 이메일·수신자 주소·결제 원장이 들어 있다. 디렉터리는 본인만 읽게 만들어지며(`umask 077`),
+  서버 밖으로 옮길 때는 암호화한다.
+- **점검**(주 1회, 일일 보고 항목): `tail -3 ~/db-backups/backup.log` 에 어제 날짜의 "완료"가 있는가,
+  `ls -lh ~/db-backups` 의 파일 크기가 갑자기 줄지 않았는가.
+
+### 4.3 복구 리허설 — 덤프가 정말 복원되는가
+
+"백업이 있다"와 "복구할 수 있다"는 다르다. 분기에 한 번, 그리고 큰 마이그레이션 전에 돌린다.
+
+```bash
+bash ~/mail-platform/docs/ops/db-restore-check.sh            # 가장 최근 덤프
+bash ~/mail-platform/docs/ops/db-restore-check.sh ~/db-backups/maildb-20261222-033000.dump
+```
+
+덤프를 운영 Postgres 안의 **임시 데이터베이스**(`restore_check_…`)에 복원하고, 핵심 테이블(계정·결제 원장·
+수신거부·캠페인)의 행 수를 운영 DB 와 나란히 보여 준 뒤 임시 데이터베이스를 지운다. 운영 DB(`maildb`)에는
+쓰지 않는다. 복원하는 동안 DB 크기만큼 디스크와 CPU 를 쓰므로 발송이 없는 시간에 돌린다.
+출력의 "복원 소요 N초"가 실제 복구 때 서비스가 멈춰 있을 시간의 하한이다 — 결과를 [OPS-LOG.md](OPS-LOG.md) 에 적어 둔다.
+
+### 4.4 실제로 되돌려야 할 때
+
+**경우 A — 데이터만 되돌린다(서버는 정상).** 순서를 지킨다: 쓰기를 멈추고 → 지금 상태를 한 번 더 뜨고 → 복원한다.
+
+```bash
+cd ~/mail-platform
+docker compose -f docker-compose.prod.yml stop api worker          # 쓰기 중단(사이트는 정적 페이지만 뜬다)
+bash docs/ops/db-backup.sh                                         # 되돌리기 직전 상태도 남긴다
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U maildb -d postgres \
+  -c "alter database maildb rename to maildb_broken_$(date +%Y%m%d)"
+docker compose -f docker-compose.prod.yml exec -T postgres createdb -U maildb maildb
+docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U maildb -d maildb --no-owner --exit-on-error \
+  < ~/db-backups/maildb-YYYYMMDD-HHMMSS.dump
+docker compose -f docker-compose.prod.yml start api worker
+```
+
+- 옛 DB 는 지우지 않고 이름만 바꿔 둔다 — 복원이 잘못됐으면 이름을 되돌리면 된다. 확인이 끝난 뒤 `dropdb`.
+- 덤프 시점 이후의 변경(가입·결제·수신거부·발송 기록)은 사라진다. **수신거부가 되살아나면 법적 문제**가 되므로,
+  되돌린 구간의 수신거부는 `maildb_broken_…` 의 `suppressions`·`list_unsubscribes` 에서 꺼내 다시 넣는다.
+- 테이블 하나만 필요하면 전체를 덮지 말고 임시 DB 에 복원해 필요한 행만 옮긴다(`pg_restore -t 테이블`).
+
+**경우 B — 서버가 죽었다.** 위 "복구"의 Lightsail 스냅샷 절차. 새 인스턴스가 뜬 뒤 스냅샷 이후의 덤프가
+어딘가(외부 보관)에 있다면 경우 A 로 더 최근 시점까지 되돌린다 — 지금은 외부 보관이 없으므로 스냅샷 시점이 끝이다.
+
+**스냅샷 복구 리허설**(새 인스턴스를 실제로 띄워 보기)은 아직 해 본 적이 없다. 임시 인스턴스는 시간 단위로
+요금이 붙으므로 실행 전 승인이 필요하다. 절차: 스냅샷 → "Create new instance"(같은 플랜) → 고정 IP 는
+옮기지 않는다 → 새 인스턴스의 공인 IP 로 SSH → `docker compose -f docker-compose.prod.yml ps` 와
+`curl -s localhost/api/health` 확인 → `db-restore-check.sh` 대신 `psql` 로 계정·결제 건수 확인 →
+**워커는 띄우지 않는다**(예약 캠페인이 임시 인스턴스에서 실제로 발송될 수 있다: 기동 전에
+`docker compose … stop worker`) → 확인 후 인스턴스 삭제. 소요 시간과 결과를 OPS-LOG 에 남긴다.
+
 ## 5. 긴급 대응
 
 ### 서버 전체가 응답 없음 (SSH 불가 포함)
