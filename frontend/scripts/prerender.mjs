@@ -92,7 +92,9 @@ const clearForSession =
 
 for (const [path, page] of Object.entries(PUBLIC_PAGES)) {
   const body = render(path);
-  if (text(body).length < 200) {
+  // 기준은 "렌더가 통째로 실패했는가"만 가린다 — 가입 화면은 구글 로그인 버튼이 켜진 빌드에서
+  // 안내 문구가 빠져 200자 아래로 내려가므로, 짧은 정상 페이지가 걸리지 않게 낮게 둔다.
+  if (text(body).length < 80) {
     throw new Error(`프리렌더: ${path} 의 본문이 비어 있다(${text(body).length}자) — 라우팅·렌더를 확인할 것`);
   }
   let html = withHead(shell, path, page);
