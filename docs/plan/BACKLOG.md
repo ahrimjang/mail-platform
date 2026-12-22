@@ -24,9 +24,9 @@
 | B-03 | 결제 실패 처리(재시도·유예·강등) | M | 완료 | B-02 |
 | B-04 | 해지·하향 예약, 카드 변경·삭제 | M | 완료 | B-02 |
 | B-05 | 사업자 정보·결제 고지 자리 | S | 대기 | 값은 사용자 제공(자리만 먼저) |
-| B-06 | 검색·AI 유입 기반(경로별 정적 HTML 등) | M | 완료(배포 대기) | — |
-| B-07 | 한도 80% 안내(요금제 FAQ 가 이미 약속) | S | 완료(배포 대기) | — |
-| B-08 | 공개 경로 속도 제한 | S | 대기 | — |
+| B-06 | 검색·AI 유입 기반(경로별 정적 HTML 등) | M | 완료 | — |
+| B-07 | 한도 80% 안내(요금제 FAQ 가 이미 약속) | S | 완료 | — |
+| B-08 | 공개 경로 속도 제한 | S | 완료(배포 대기) | — |
 | B-09 | (광고) 표기 자동화 | S~M | 대기 | — |
 | B-10 | 무료 플랜 메일 푸터 표기 | S | 대기 | **사용자 결정 필요** |
 | B-11 | 가입→결제 퍼널 집계(/ops) | S~M | 대기 | — |
@@ -144,7 +144,7 @@
   - 하이드레이션 후 화면·라우팅이 지금과 같다(로그인 상태에서 `/` 접근 시 동작 포함).
 - **크기**: M
 - **위험**: 프리렌더 HTML 과 클라이언트 렌더가 어긋나면 깜빡임·경고. 요금 숫자가 `/api/plans` 응답으로 그려지는 부분은 빌드 시점 값이 박히므로, 가격이 바뀌면 재배포가 필요하다는 점을 주석으로 남긴다(`index.html` 의 구조화 데이터와 같은 제약).
-- **완료 메모**: 2026-12-22 · `7967be3`. 항목별 — ① 프리렌더: `frontend/scripts/prerender.mjs` 가 `vite build` 뒤에 공개 7개 경로(`/`·`/pricing`·`/guide`·`/developers`·`/signup`·`/privacy`·`/terms`)를 본문 + 경로별 title·description·canonical·OG 로 떠서 `dist/<경로>/index.html` 에 쓴다(새 의존성·런타임 없음 — react-dom/server + vite ssr 빌드). 콘솔 경로의 폴백은 본문 없는 `app.html`(noindex). 화면은 종전대로 createRoot 로 다시 그리므로(hydrate 아님) 불일치 경고가 없다. 로그인 상태로 `/` 에 오면 랜딩이 비치지 않게 그리기 전에 비운다. 요금표는 `Pricing.tsx` 의 `PLAN_FALLBACK` 이 박힌다 — 가격이 바뀌면 그 값과 llms.txt·index.html 구조화 데이터를 같이 고쳐 재배포. ② nginx: 확장자 있는 요청은 없으면 404(`/api/`·`/uploads/` 는 `^~` 로 먼저 잡혀 영향 없음), 텍스트 응답에 `charset utf-8`. ③ `public/llms.txt` — 기획 초안(`content/llms-txt.md`) 그대로. ④ 요금제 페이지에 `FAQPage`(화면에 그려진 FAQ 에서 추출 — 두 벌 관리 없음). `Organization` 은 B-05 값이 없어 넣지 않았다. ⑤ sitemap `lastmod` 는 빌드 날짜. ⑥ robots.txt 에 AI 수집기 허용 블록. ⑦ 소유 확인 메타: GitHub Actions 변수 `GOOGLE_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION` 을 넣으면 다음 배포부터 태그가 들어간다(없으면 태그 없음). 검증: 프론트 이미지를 빌드해 nginx 로 직접 확인 — 7개 경로 각각 제목·canonical·본문, `/pricing` 에 9,900·FAQ 문장·FAQPage, 없는 `.txt`/`.png` 404, `/llms.txt` text/plain; charset=utf-8, `/campaigns` 는 noindex 껍데기 200. **미확인**: 브라우저에서의 실제 화면(로그인 상태 `/` 포함), 구글 리치 결과 테스트, 운영 서버의 TLS 설정 파일(certs/tls.conf)이 같은 스니펫을 쓰는지.
+- **완료 메모**: 2026-12-22 · `7967be3`. 항목별 — ① 프리렌더: `frontend/scripts/prerender.mjs` 가 `vite build` 뒤에 공개 7개 경로(`/`·`/pricing`·`/guide`·`/developers`·`/signup`·`/privacy`·`/terms`)를 본문 + 경로별 title·description·canonical·OG 로 떠서 `dist/<경로>/index.html` 에 쓴다(새 의존성·런타임 없음 — react-dom/server + vite ssr 빌드). 콘솔 경로의 폴백은 본문 없는 `app.html`(noindex). 화면은 종전대로 createRoot 로 다시 그리므로(hydrate 아님) 불일치 경고가 없다. 로그인 상태로 `/` 에 오면 랜딩이 비치지 않게 그리기 전에 비운다. 요금표는 `Pricing.tsx` 의 `PLAN_FALLBACK` 이 박힌다 — 가격이 바뀌면 그 값과 llms.txt·index.html 구조화 데이터를 같이 고쳐 재배포. ② nginx: 확장자 있는 요청은 없으면 404(`/api/`·`/uploads/` 는 `^~` 로 먼저 잡혀 영향 없음), 텍스트 응답에 `charset utf-8`. ③ `public/llms.txt` — 기획 초안(`content/llms-txt.md`) 그대로. ④ 요금제 페이지에 `FAQPage`(화면에 그려진 FAQ 에서 추출 — 두 벌 관리 없음). `Organization` 은 B-05 값이 없어 넣지 않았다. ⑤ sitemap `lastmod` 는 빌드 날짜. ⑥ robots.txt 에 AI 수집기 허용 블록. ⑦ 소유 확인 메타: GitHub Actions 변수 `GOOGLE_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION` 을 넣으면 다음 배포부터 태그가 들어간다(없으면 태그 없음). 검증: 프론트 이미지를 빌드해 nginx 로 직접 확인 — 7개 경로 각각 제목·canonical·본문, `/pricing` 에 9,900·FAQ 문장·FAQPage, 없는 `.txt`/`.png` 404, `/llms.txt` text/plain; charset=utf-8, `/campaigns` 는 noindex 껍데기 200. **미확인**: 브라우저에서의 실제 화면(로그인 상태 `/` 포함), 구글 리치 결과 테스트. 운영 배포 2026-12-22: 첫 배포(실행 50989352096)는 프론트 이미지 빌드에서 실패 — 운영 빌드는 구글 로그인이 켜져 `/signup` 본문이 198자가 되어 프리렌더의 200자 검사에 걸렸다(로컬은 구글 미설정이라 통과). 기준을 80자로 낮춘 `c4caf2d` 로 재배포 성공(실행 50990168394). 운영 실측: `/pricing` 에 9,900·FAQPage, 없는 `.txt` 404, `/llms.txt` text/plain — 443 쪽도 같은 nginx 스니펫을 쓴다. **교훈: 프론트 빌드 검증은 `VITE_GOOGLE_CLIENT_ID` 를 켠 조건으로도 돌린다.**
 
 ## B-07. 한도 80% 안내
 
@@ -165,7 +165,7 @@
   — 회사 NAT 뒤 다수 수신자가 같은 IP 로 여는 경우를 막지 않도록.
 - **크기**: S
 - **위험**: 추적 제한이 빡빡하면 오픈 수가 누락된다. 제한에 걸린 요청 수를 nginx 로그로 볼 수 있게 한다.
-- **완료 메모**:
+- **완료 메모**: 2026-12-22. nginx 에 IP(`CF-Connecting-IP`) 기준 존 셋 — 구독 API `/api/public/` 2r/s burst 10, 추적 `/api/track/` **30r/s burst 120**, 수신거부 `/api/unsubscribe/` 5r/s burst 20. 초과는 429. 추적은 권고(20/40)보다 넉넉하게 잡았다 — Gmail 등 메일 서비스의 이미지 프록시는 여러 수신자의 오픈을 소수 IP 로 가져가므로, 큰 캠페인 직후 오픈이 몰릴 때 누락되지 않게. 걸린 요청은 nginx error 로그에 `limiting requests … by zone "tracklimit"` 로 남아 `docker logs` 에서 존 이름으로 셀 수 있다. 검증: 프론트 이미지를 구글 변수 켠 조건으로 빌드해 nginx 로 확인 — 추적 병렬 800회 중 601회 429·잠시 뒤 정상 10회 통과, 구독 40회 중 26회 429, 수신거부 60회 중 25회 429, 다른 IP·그 밖의 `/api/` 는 영향 없음. 한계: `CF-Connecting-IP` 가 없는 직접 접속은 키가 비어 제한되지 않는다(기존 `/api/auth/` 와 같은 전제 — 80/443 은 Cloudflare 를 거친다).
 
 ## B-09. (광고) 표기 자동화
 
