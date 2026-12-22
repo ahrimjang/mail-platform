@@ -1,3 +1,5 @@
+import BusinessFooter from "../components/BusinessFooter";
+import { VAT_NOTICE, hasBusinessInfo } from "../outpace/business";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -255,6 +257,7 @@ export default function Pricing() {
         <p style={{ textAlign: "center", marginTop: 22, fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.8 }}>
           상향은 새 플랜 월정액을 즉시 결제하고 바로 적용돼요 (카드 미등록이면 설정에서 먼저 등록).
           하향·해지는 추가 결제 없이 다음 결제일부터 적용되며, 새 플랜 한도를 넘겨 쓰고 있으면 정리 후 가능합니다.
+          {VAT_NOTICE && <><br />{VAT_NOTICE}</>}
         </p>
 
         {/* 한눈 비교 표 */}
@@ -333,6 +336,11 @@ export default function Pricing() {
           </div>
         </section>
       </main>
+      {hasBusinessInfo() && (
+        <footer style={{ borderTop: "1px solid var(--op-border)", padding: "18px 24px 26px", textAlign: "center" }}>
+          <BusinessFooter />
+        </footer>
+      )}
     </div>
   );
 }

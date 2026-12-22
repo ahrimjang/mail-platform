@@ -1,3 +1,4 @@
+import BusinessFooter from "../components/BusinessFooter";
 import { Link, useNavigate } from "react-router-dom";
 
 /* 로그인 전 첫 화면 — 서비스 소개 랜딩. 콘솔 셸과 같은 op-topnav 프레임을 쓰고,
@@ -179,6 +180,7 @@ export default function Landing() {
         <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
         <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}
         <a className="op-linkbtn" style={{ fontWeight: 600 }} href="mailto:support@outpacemail.com?subject=Outpace 문의">문의</a>
+        <BusinessFooter />
       </footer>
     </div>
   );

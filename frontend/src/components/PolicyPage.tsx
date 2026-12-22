@@ -1,3 +1,4 @@
+import BusinessFooter from "./BusinessFooter";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../outpace/auth";
 
@@ -41,6 +42,7 @@ export default function PolicyPage({ title, updated, children }: {
         © 2026 Outpace · <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
         <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}
         <a className="op-linkbtn" style={{ fontWeight: 600 }} href="mailto:support@outpacemail.com?subject=Outpace 문의">문의</a>
+        <BusinessFooter />
       </footer>
     </div>
   );
