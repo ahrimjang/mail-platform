@@ -64,6 +64,7 @@ class PlatformOpsServiceTest {
 
     @Mock io.github.ahrimjang.mail.core.port.SubscriptionRepository subscriptions;
     @Mock io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries;
+    @Mock io.github.ahrimjang.mail.core.port.PlatformFunnelRepository funnel;
     @InjectMocks PlatformOpsService service;
 
     private Workspace ws;
@@ -344,5 +345,34 @@ class PlatformOpsServiceTest {
         c.setStatus(status);
         c.setCreatedAt(Instant.now());
         return c;
+    }
+
+    // ── 가입→결제 퍼널 ───────────────────────────────────────────────────
+
+    @Test
+    void funnel_countsPaidWorkspaces_andSumsRevenueOnlyForBilledSubscriptions() {
+        var week = new io.github.ahrimjang.mail.common.OpsFunnelView.Week("2026-12-21", 5, 4, 3, 2, 1, 1, 1);
+        when(funnel.weeklyCohorts(any(), any(), org.mockito.ArgumentMatchers.eq(200))).thenReturn(java.util.List.of(week));
+        when(funnel.total(200)).thenReturn(new io.github.ahrimjang.mail.common.OpsFunnelView.Week(null, 9, 8, 6, 4, 2, 2, 1));
+        // 유료 플랜은 넷(스탠다드 2·프로 1·엔터프라이즈 1) — 그중 자동 결제 대상은 스탠다드 1·프로 1
+        when(funnel.workspacesByPlan()).thenReturn(java.util.Map.of("STARTER", 5L, "STANDARD", 2L, "PRO", 1L, "ENTERPRISE", 1L));
+        when(funnel.billedWorkspacesByPlan()).thenReturn(java.util.Map.of("STANDARD", 1L, "PRO", 1L));
+
+        var view = service.funnel();
+
+        assertThat(view.weeks()).containsExactly(week);
+        assertThat(view.total().signups()).isEqualTo(9);
+        assertThat(view.paidWorkspaces()).isEqualTo(4);
+        assertThat(view.billedWorkspaces()).isEqualTo(2);
+        assertThat(view.monthlyRevenueKrw()).isEqualTo(9_900 + 29_000);   // 운영자 부여 플랜은 매출에 넣지 않는다
+    }
+
+    @Test
+    void funnel_isForPlatformOperatorsOnly() {
+        when(ctx.isPlatformOperator()).thenReturn(false);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.funnel())
+                .isInstanceOf(ForbiddenException.class);
+        org.mockito.Mockito.verifyNoInteractions(funnel);
     }
 }

@@ -65,14 +65,17 @@ public class PlatformOpsService {
     private final NotificationService notifications;
     private final SubscriptionRepository subscriptions;
     private final io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries;
+    private final io.github.ahrimjang.mail.core.port.PlatformFunnelRepository funnel;
 
     public PlatformOpsService(WorkspaceContext ctx, WorkspaceRepository workspaces, UserRepository users,
                               CampaignRepository campaigns, MailMessageRepository messages,
                               PlatformAuditRepository audit, NotificationService notifications,
                               SubscriptionRepository subscriptions,
-                              io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries) {
+                              io.github.ahrimjang.mail.core.port.WaitlistRepository waitlistEntries,
+                              io.github.ahrimjang.mail.core.port.PlatformFunnelRepository funnel) {
         this.subscriptions = subscriptions;
         this.waitlistEntries = waitlistEntries;
+        this.funnel = funnel;
         this.ctx = ctx;
         this.workspaces = workspaces;
         this.users = users;
@@ -145,6 +148,43 @@ public class PlatformOpsService {
                 messages.countByStatusSince(MessageStatus.SENT, dayAgo),
                 campaigns.countAbortedSince(dayAgo),
                 inFlight, suspended);
+    }
+
+    /** 퍼널 화면이 보여 주는 주 수. */
+    static final int FUNNEL_WEEKS = 8;
+
+    /**
+     * 가입→결제 퍼널 — 가입 주별 코호트가 각 단계(인증·연락처·첫 발송·워밍업 졸업·카드·결제)에
+     * 지금까지 얼마나 도달했는지와, 유료 워크스페이스 수·월 반복 매출.
+     * 월 반복 매출은 자동 결제 대상의 플랜 월정액 합계다(운영자가 부여한 플랜은 청구되지 않으므로 뺀다).
+     */
+    public io.github.ahrimjang.mail.common.OpsFunnelView funnel() {
+        requireOperator();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        // 이번 주를 포함해 최근 FUNNEL_WEEKS 주 — 주의 시작(월요일 0시)부터 센다
+        Instant since = java.time.LocalDate.now(zone)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                .minusWeeks(FUNNEL_WEEKS - 1)
+                .atStartOfDay(zone).toInstant();
+        long paid = 0;
+        for (Map.Entry<String, Long> e : funnel.workspacesByPlan().entrySet()) {
+            if (Plan.valueOf(e.getKey()) != Plan.STARTER) {
+                paid += e.getValue();
+            }
+        }
+        long billed = 0;
+        long revenue = 0;
+        for (Map.Entry<String, Long> e : funnel.billedWorkspacesByPlan().entrySet()) {
+            Integer price = Plan.valueOf(e.getKey()).monthlyPriceKrw();
+            if (price != null && price > 0) {
+                billed += e.getValue();
+                revenue += (long) price * e.getValue();
+            }
+        }
+        return new io.github.ahrimjang.mail.common.OpsFunnelView(
+                funnel.weeklyCohorts(since, zone, SendingWarmupService.WARMUP_THRESHOLD),
+                funnel.total(SendingWarmupService.WARMUP_THRESHOLD),
+                paid, billed, revenue);
     }
 
     /** 가입 대기 신청 명단 — 신청순. 정원을 올린 뒤 운영자가 직접 안내한다(자동 발송 없음). */

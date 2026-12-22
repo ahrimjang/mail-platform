@@ -400,6 +400,25 @@ export interface OpsSignalsView {
   suspendedWorkspaces: OpsWorkspaceRow[];
 }
 
+/** 가입→결제 퍼널 (mail-common OpsFunnelView 미러). 단계 수는 "그 주에 가입한 워크스페이스 중 지금까지 도달한 수". */
+export interface OpsFunnelWeek {
+  weekStart: string | null; // 그 주의 월요일(YYYY-MM-DD); 합계 행은 null
+  signups: number;
+  verified: number;         // 이메일 인증
+  withContact: number;      // 연락처 1건 이상
+  firstSend: number;        // 발송 성공 1통 이상
+  graduated: number;        // 누적 200통 이상(워밍업 졸업)
+  cardRegistered: number;   // 결제 카드 등록
+  paid: number;             // 승인된 결제 1건 이상
+}
+export interface OpsFunnelView {
+  weeks: OpsFunnelWeek[];
+  total: OpsFunnelWeek;
+  paidWorkspaces: number;     // 지금 유료 플랜(운영자 부여 포함)
+  billedWorkspaces: number;   // 그중 자동 결제 대상
+  monthlyRevenueKrw: number;  // 자동 결제 대상의 월정액 합계
+}
+
 /** 가입 대기 신청 한 줄 (mail-common OpsWaitlistEntry 미러) */
 export interface OpsWaitlistEntry {
   email: string;

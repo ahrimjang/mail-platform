@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
+import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
 } from "../outpace/ops";
@@ -10,11 +10,12 @@ import {
    워크스페이스(정지/플랜) · 캠페인(전 테넌트 검색·중단) · 운영 신호 · 감사 로그.
    권한은 서버가 매 호출 검사(403)하고, 여기서는 403 이면 안내만 띄운다. */
 
-type Tab = "workspaces" | "campaigns" | "signals" | "waitlist" | "audit";
+type Tab = "workspaces" | "campaigns" | "signals" | "funnel" | "waitlist" | "audit";
 const TABS: { key: Tab; label: string }[] = [
   { key: "workspaces", label: "워크스페이스" },
   { key: "campaigns", label: "캠페인" },
   { key: "signals", label: "운영 신호" },
+  { key: "funnel", label: "퍼널" },
   { key: "waitlist", label: "가입 대기" },
   { key: "audit", label: "감사 로그" },
 ];
@@ -59,6 +60,7 @@ export default function Ops() {
       {tab === "workspaces" && <WorkspacesTab onForbidden={() => setForbidden(true)} />}
       {tab === "campaigns" && <CampaignsTab onForbidden={() => setForbidden(true)} />}
       {tab === "signals" && <SignalsTab onForbidden={() => setForbidden(true)} />}
+      {tab === "funnel" && <FunnelTab onForbidden={() => setForbidden(true)} />}
       {tab === "waitlist" && <WaitlistTab onForbidden={() => setForbidden(true)} />}
       {tab === "audit" && <AuditTab onForbidden={() => setForbidden(true)} />}
     </div>
@@ -265,6 +267,69 @@ function SignalsTab({ onForbidden }: { onForbidden: () => void }) {
           }}
         />
       )}
+    </>
+  );
+}
+
+/* 퍼널 — 가입한 주별 코호트가 각 단계에 지금까지 얼마나 도달했는지. 어디서 떨어지는지 보는 표다. */
+const FUNNEL_STEPS: { key: keyof Omit<OpsFunnelWeek, "weekStart">; label: string }[] = [
+  { key: "signups", label: "가입" },
+  { key: "verified", label: "이메일 인증" },
+  { key: "withContact", label: "연락처 등록" },
+  { key: "firstSend", label: "첫 발송" },
+  { key: "graduated", label: "200통 누적" },
+  { key: "cardRegistered", label: "카드 등록" },
+  { key: "paid", label: "유료 전환" },
+];
+const FUNNEL_COLS = "120px repeat(7, minmax(70px, 1fr))";
+
+function FunnelTab({ onForbidden }: { onForbidden: () => void }) {
+  const { data, loading } = useOpsFetch<OpsFunnelView>("/api/ops/funnel", onForbidden);
+  // 단계 수 + 가입 대비 비율(가입 열은 수만)
+  const cell = (w: OpsFunnelWeek, key: keyof Omit<OpsFunnelWeek, "weekStart">) => (
+    <span>
+      {w[key].toLocaleString()}
+      {key !== "signups" && w.signups > 0 && (
+        <span className="faint" style={{ fontSize: 11.5 }}> {Math.round((w[key] / w.signups) * 100)}%</span>
+      )}
+    </span>
+  );
+  return (
+    <>
+      <div className="op-statcards" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+        <div className="op-statcard"><div className="k">유료 워크스페이스</div>
+          <div className="v">{(data?.paidWorkspaces ?? 0).toLocaleString()}</div></div>
+        <div className="op-statcard"><div className="k">자동 결제 대상</div>
+          <div className="v">{(data?.billedWorkspaces ?? 0).toLocaleString()}</div></div>
+        <div className="op-statcard"><div className="k">월 반복 매출</div>
+          <div className="v">₩{(data?.monthlyRevenueKrw ?? 0).toLocaleString()}</div></div>
+      </div>
+      <div className="op-card">
+        <div className="op-list-head">
+          <b>가입 주별 퍼널</b>
+          <span className="faint" style={{ fontSize: 12.5 }}> — 그 주에 가입한 워크스페이스가 지금까지 도달한 단계. 비율은 가입 대비.</span>
+        </div>
+        <div className="op-thead" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+          <span>가입 주</span>
+          {FUNNEL_STEPS.map((s) => <span key={s.key}>{s.label}</span>)}
+        </div>
+        {!loading && (data?.weeks ?? []).length === 0 && <div className="op-import-empty">최근 8주 동안 가입이 없어요.</div>}
+        {(data?.weeks ?? []).map((w) => (
+          <div key={w.weekStart} className="op-trow" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+            <span className="faint">{w.weekStart} ~</span>
+            {FUNNEL_STEPS.map((s) => <span key={s.key}>{cell(w, s.key)}</span>)}
+          </div>
+        ))}
+        {data && (
+          <div className="op-trow" style={{ gridTemplateColumns: FUNNEL_COLS, fontWeight: 700 }}>
+            <span>전체 기간</span>
+            {FUNNEL_STEPS.map((s) => <span key={s.key}>{cell(data.total, s.key)}</span>)}
+          </div>
+        )}
+      </div>
+      <p className="faint" style={{ fontSize: 12.5, lineHeight: 1.7, marginTop: 10 }}>
+        월 반복 매출은 자동 결제 대상(셀프 결제로 시작한 구독)의 플랜 월정액 합계예요. 운영자가 부여한 플랜은 청구되지 않아 넣지 않습니다.
+      </p>
     </>
   );
 }
