@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- 공개 페이지 목록. 페이지를 추가하면 여기와 src/seo.ts 의 PUBLIC_PAGES 를 함께 고칠 것. -->
+<!-- 공개 페이지 목록. 페이지를 추가하면 여기와 src/seo.ts 의 PUBLIC_PAGES 를 함께 고칠 것.
+     lastmod 는 빌드 때 그날 날짜로 바뀐다(scripts/prerender.mjs) — 여기 적힌 날짜는 자리 표시다. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://outpacemail.com/</loc>

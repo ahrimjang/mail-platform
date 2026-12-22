@@ -17,7 +17,7 @@ const SITE_NAME = "Outpace";
 const OG_IMAGE = SITE_URL + "/og-image.png";
 
 /** 검색 결과에 노출할 공개 페이지. 여기 없는 경로는 전부 noindex. */
-const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
+export const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   "/": {
     title: "Outpace — 구독자 수가 아니라 보낸 만큼만, 이메일 발송 서비스",
     description:

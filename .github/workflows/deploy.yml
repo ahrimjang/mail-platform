@@ -6,6 +6,7 @@
 #   LIGHTSAIL_HOST     서버 고정 IP
 #   LIGHTSAIL_SSH_KEY  Lightsail pem 내용 전체
 # 선택 변수(Variables): GOOGLE_CLIENT_ID — 프론트 빌드에 주입(미설정이면 구글 버튼 없음)
+#   GOOGLE_SITE_VERIFICATION · NAVER_SITE_VERIFICATION — 검색엔진 소유 확인 메타 태그(미설정이면 태그 없음)
 # 서버 1회 준비: read:packages 토큰으로 `docker login ghcr.io` (프라이빗 이미지 pull 권한)
 name: deploy
 
@@ -79,6 +80,8 @@ jobs:
           push: true
           build-args: |
             VITE_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+            VITE_GOOGLE_SITE_VERIFICATION=${{ vars.GOOGLE_SITE_VERIFICATION }}
+            VITE_NAVER_SITE_VERIFICATION=${{ vars.NAVER_SITE_VERIFICATION }}
           tags: |
             ghcr.io/${{ github.repository }}-front:latest
             ghcr.io/${{ github.repository }}-front:${{ github.sha }}

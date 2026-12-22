@@ -19,4 +19,32 @@ Disallow: /notifications
 Disallow: /editor
 Disallow: /ops
 
+# AI 검색·답변 서비스의 수집기 — 공개 소개 페이지를 읽어 가는 것을 명시적으로 허용한다.
+# (위 "*" 규칙으로도 허용되지만 의도를 적어 둔다. 콘솔·API 는 여기서도 막는다.)
+# 서비스 요약은 /llms.txt 에 일반 텍스트로 있다.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /campaigns
+Disallow: /templates
+Disallow: /emails
+Disallow: /recipients
+Disallow: /lists
+Disallow: /analytics
+Disallow: /settings
+Disallow: /notifications
+Disallow: /editor
+Disallow: /ops
+
 Sitemap: https://outpacemail.com/sitemap.xml
