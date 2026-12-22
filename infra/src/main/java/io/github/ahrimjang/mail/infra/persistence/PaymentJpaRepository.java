@@ -7,4 +7,6 @@ import java.util.List;
 public interface PaymentJpaRepository extends JpaRepository<PaymentEntity, Long> {
 
     List<PaymentEntity> findByWorkspaceIdOrderByCreatedAtDesc(Long workspaceId);
+
+    java.util.Optional<PaymentEntity> findByOrderId(String orderId);
 }

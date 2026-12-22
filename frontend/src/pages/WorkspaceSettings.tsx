@@ -348,6 +348,13 @@ export default function WorkspaceSettings() {
               <span className="faint" style={{ fontSize: 12.5 }}>카드 등록됨 ✓</span>
             )}
           </div>
+          {workspace?.nextBillingDate && (
+            <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>
+              다음 결제일 {new Date(workspace.nextBillingDate + "T00:00:00").toLocaleDateString("ko-KR")} —
+              등록된 카드로 {PLAN_LABEL[workspace.plan] ?? workspace.plan} 플랜 월 요금이 자동 결제됩니다.
+              무료 플랜으로 바꾸면 자동 결제가 중단됩니다.
+            </p>
+          )}
         </div>
         {paymentHistory.length > 0 && (
           <div style={{ marginTop: 14 }}>

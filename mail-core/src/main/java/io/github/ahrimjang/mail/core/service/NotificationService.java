@@ -87,6 +87,15 @@ public class NotificationService {
         publish(workspaceId, TYPE_PLAN_CHANGED, "플랜이 " + plan + " 으로 변경됐어요.");
     }
 
+    // ── 자동 결제 결과 (워커 경로 — BillingNotifier 가 문구를 만든다) ─────────────────
+
+    static final String TYPE_BILLING_RENEWED = "BILLING_RENEWED";
+    static final String TYPE_BILLING_FAILED = "BILLING_FAILED";
+
+    public void billingEvent(Long workspaceId, String type, String title) {
+        publish(workspaceId, type, title);
+    }
+
     private void publish(Long workspaceId, String type, String title) {
         try {
             notifications.save(Notification.of(workspaceId, type, title, null));

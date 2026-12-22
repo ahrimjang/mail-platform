@@ -106,3 +106,12 @@ app:
     # 물러난 서명키(쉼표 구분) — 워커는 서명만 하므로 실제로 쓰지 않지만, api 와 같은 설정을
     # 두어 양쪽 env 가 어긋나지 않게 한다(교체 때 한쪽만 바꾸는 사고 방지).
     previous-signing-keys: ${APP_TRACKING_PREVIOUS_SIGNING_KEYS:}
+  # 결제 안내 메일의 "관리 페이지" 링크 — api 와 같은 값.
+  console-url: ${APP_CONSOLE_URL:http://localhost:5175}
+  toss:
+    # 자동 갱신 청구는 워커가 한다 — api 와 같은 시크릿 키여야 한다(빌링키는 키 쌍에 묶인다).
+    secret-key: ${TOSS_SECRET_KEY:test_sk_docs_OaPz8L5KdmQXkzRz3y47BMw6}
+  billing:
+    # 월 자동 갱신 청구(BillingRenewalScheduler). 실제 카드 청구가 나가므로 기본 꺼짐.
+    renewal-enabled: ${APP_BILLING_RENEWAL_ENABLED:false}
+    renewal-cron: ${APP_BILLING_RENEWAL_CRON:0 5 9-18 * * *}

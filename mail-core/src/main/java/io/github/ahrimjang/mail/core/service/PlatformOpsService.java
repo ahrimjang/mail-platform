@@ -17,6 +17,7 @@ import io.github.ahrimjang.mail.core.port.CampaignRepository;
 import io.github.ahrimjang.mail.core.port.MailMessageRepository;
 import io.github.ahrimjang.mail.core.port.MailMessageRepository.WorkspaceStatusCount;
 import io.github.ahrimjang.mail.core.port.PlatformAuditRepository;
+import io.github.ahrimjang.mail.core.port.SubscriptionRepository;
 import io.github.ahrimjang.mail.core.port.UserRepository;
 import io.github.ahrimjang.mail.core.port.WorkspaceContext;
 import io.github.ahrimjang.mail.core.port.WorkspaceRepository;
@@ -62,10 +63,13 @@ public class PlatformOpsService {
     private final MailMessageRepository messages;
     private final PlatformAuditRepository audit;
     private final NotificationService notifications;
+    private final SubscriptionRepository subscriptions;
 
     public PlatformOpsService(WorkspaceContext ctx, WorkspaceRepository workspaces, UserRepository users,
                               CampaignRepository campaigns, MailMessageRepository messages,
-                              PlatformAuditRepository audit, NotificationService notifications) {
+                              PlatformAuditRepository audit, NotificationService notifications,
+                              SubscriptionRepository subscriptions) {
+        this.subscriptions = subscriptions;
         this.ctx = ctx;
         this.workspaces = workspaces;
         this.users = users;
@@ -205,6 +209,9 @@ public class PlatformOpsService {
         }
         w.changePlan(target);
         workspaces.save(w);
+        // 운영자가 수동으로 정한 플랜은 자동 청구하지 않는다(별도 협의·보상 등) —
+        // 테넌트가 다시 셀프서비스로 결제하면 그때 새 주기가 시작된다.
+        subscriptions.delete(id);
         record(PlatformAuditEntry.CHANGE_PLAN, id, null, before.name() + " → " + target.name() + ": " + why);
         notifications.planChanged(id, target.name());
         log.info("운영자 플랜 변경: workspace={} {}→{} by={}", id, before, target, ctx.currentUserEmail());

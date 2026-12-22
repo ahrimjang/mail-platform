@@ -7,6 +7,7 @@ import io.github.ahrimjang.mail.core.domain.Workspace;
 import io.github.ahrimjang.mail.core.port.ContactRepository;
 import io.github.ahrimjang.mail.core.port.PaymentGateway;
 import io.github.ahrimjang.mail.core.port.PaymentRepository;
+import io.github.ahrimjang.mail.core.port.SubscriptionRepository;
 import io.github.ahrimjang.mail.core.port.UserRepository;
 import io.github.ahrimjang.mail.core.port.WorkspaceContext;
 import io.github.ahrimjang.mail.core.port.WorkspaceRepository;
@@ -23,8 +24,8 @@ import java.util.UUID;
  *
  * <p>정책(BILLING-policy 5절): 상향은 즉시 결제 후 즉시 적용, 하향은 새 플랜 한도를
  * 이미 초과 사용 중이면 불가. 결제 시도는 성공/실패 모두 {@code payments} 원장에
- * 남는다. 월 자동 갱신 결제(정기 청구 스케줄러)는 후속 — 지금은 플랜 변경 시점
- * 결제까지가 범위다.
+ * 남는다. 상향 결제가 승인되면 그날부터 한 달짜리 구독 주기가 시작되고, 이후의
+ * 월 갱신 청구는 {@link BillingRenewalService}(워커)가 맡는다.
  */
 @Service
 public class BillingService {
@@ -36,11 +37,14 @@ public class BillingService {
     private final PaymentGateway gateway;
     private final ContactRepository contacts;
     private final UserRepository users;
+    private final SubscriptionRepository subscriptions;
     private final WorkspaceContext ctx;
 
     public BillingService(WorkspaceRepository workspaces, PaymentRepository payments,
                           PaymentGateway gateway, ContactRepository contacts,
-                          UserRepository users, WorkspaceContext ctx) {
+                          UserRepository users, SubscriptionRepository subscriptions,
+                          WorkspaceContext ctx) {
+        this.subscriptions = subscriptions;
         this.workspaces = workspaces;
         this.payments = payments;
         this.gateway = gateway;
@@ -100,6 +104,11 @@ public class BillingService {
         if (target.ordinal() < current.ordinal()) {
             assertDowngradeFits(workspace, target);
             applyPlan(workspace, target);
+            if (target.monthlyPriceKrw() == null || target.monthlyPriceKrw() <= 0) {
+                // 무료로 내려갔다 — 자동 청구 대상에서 뺀다. 유료 간 하향은 주기를 유지하고
+                // 다음 갱신일에 새 플랜 요금으로 청구된다.
+                subscriptions.delete(workspace.getId());
+            }
             return null;
         }
 
@@ -116,6 +125,8 @@ public class BillingService {
             Payment receipt = payments.save(
                     Payment.approved(workspace.getId(), orderId, target, amount, paymentKey));
             applyPlan(workspace, target);
+            // 오늘 결제분이 한 달치 — 다음 갱신일은 한 달 뒤(진행 중이던 재시도도 초기화)
+            subscriptions.start(workspace.getId(), java.time.LocalDate.now().plusMonths(1));
             log.info("플랜 상향 결제 승인: workspace={} plan={} amount={}", workspace.getId(), target, amount);
             return toView(receipt);
         } catch (PaymentGateway.PaymentGatewayException e) {

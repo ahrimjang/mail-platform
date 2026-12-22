@@ -314,6 +314,7 @@ export interface WorkspaceView {
   createdAt: string;
   memberCount: number;
   monthlySent: number; // 이번 달 발송 성공 수 — 발송량 과금의 청구 수치
+  nextBillingDate: string | null; // 다음 자동 결제일(YYYY-MM-DD); null = 자동 갱신 대상 아님
 }
 
 // ---- 플랫폼 운영자 콘솔 (/ops — 테넌트를 넘나드는 조회·조치, mail-common Ops* 미러) ----

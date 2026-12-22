@@ -49,6 +49,7 @@ class BillingServiceTest {
     @Mock
     private WorkspaceContext ctx;
 
+    @Mock io.github.ahrimjang.mail.core.port.SubscriptionRepository subscriptions;
     @InjectMocks
     private BillingService service;
 
@@ -95,7 +96,8 @@ class BillingServiceTest {
         assertThat(receipt.status()).isEqualTo("APPROVED");
         ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
         verify(payments).save(saved.capture());
-        assertThat(saved.getValue().getPaymentKey()).isEqualTo("pay-1");
+        assertThat(saved.getValue().getPaymentKey()).isEqualTo("pay-1");        // 결제일부터 한 달짜리 구독 주기가 시작된다 — 이후 갱신은 워커가 청구
+        verify(subscriptions).start(WS, java.time.LocalDate.now().plusMonths(1));
     }
 
     @Test
@@ -127,6 +129,7 @@ class BillingServiceTest {
         assertThat(receipt).isNull();                              // 무결제
         assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
         assertThat(workspace.getSendRatePerSec()).isEqualTo(5);    // 상한으로 재조정
+        verify(subscriptions).delete(WS);                          // 무료 전환 = 자동 청구 중단
         verify(gateway, never()).chargeBilling(any(), any(), anyInt(), any(), any());
     }
 

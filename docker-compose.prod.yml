@@ -201,6 +201,12 @@ services:
       # 값이 어긋나면 발송된 메일의 모든 클릭이 400 으로 죽는다.
       APP_TRACKING_SIGNING_KEY: ${APP_TRACKING_SIGNING_KEY:-$APP_JWT_SECRET}
       APP_TRACKING_PREVIOUS_SIGNING_KEYS: ${APP_TRACKING_PREVIOUS_SIGNING_KEYS:-}
+      # 월 자동 갱신 청구 — 워커가 빌링키로 청구한다. api 와 **같은 시크릿 키**여야 하고,
+      # 실제 카드 청구가 나가므로 기본 꺼짐(.env 에서 true 로 켠다).
+      TOSS_SECRET_KEY: ${TOSS_SECRET_KEY:-test_sk_docs_OaPz8L5KdmQXkzRz3y47BMw6}
+      APP_BILLING_RENEWAL_ENABLED: ${APP_BILLING_RENEWAL_ENABLED:-false}
+      # 결제 안내 메일의 관리 페이지 링크 — api 와 같은 값
+      APP_CONSOLE_URL: ${APP_CONSOLE_URL:-http://localhost}
     depends_on:
       postgres:
         condition: service_healthy

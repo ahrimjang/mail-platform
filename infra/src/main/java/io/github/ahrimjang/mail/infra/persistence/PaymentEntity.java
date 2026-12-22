@@ -33,7 +33,7 @@ public class PaymentEntity {
     @Column(nullable = false, length = 16)
     private String status;
 
-    @Column(length = 64)
+    @Column(length = 200)
     private String paymentKey;
 
     @Column(columnDefinition = "text")

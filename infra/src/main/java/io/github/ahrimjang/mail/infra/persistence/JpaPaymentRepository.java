@@ -30,16 +30,23 @@ public class JpaPaymentRepository implements PaymentRepository {
     @Override
     public List<Payment> findByWorkspace(Long workspaceId) {
         return jpa.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId).stream()
-                .map(e -> {
-                    Payment p = "APPROVED".equals(e.getStatus())
-                            ? Payment.approved(e.getWorkspaceId(), e.getOrderId(),
-                                    Plan.valueOf(e.getPlan()), e.getAmountKrw(), e.getPaymentKey())
-                            : Payment.failed(e.getWorkspaceId(), e.getOrderId(),
-                                    Plan.valueOf(e.getPlan()), e.getAmountKrw(), e.getFailReason());
-                    p.setId(e.getId());
-                    p.setCreatedAt(e.getCreatedAt());
-                    return p;
-                })
+                .map(JpaPaymentRepository::toDomain)
                 .toList();
+    }
+
+    @Override
+    public java.util.Optional<Payment> findByOrderId(String orderId) {
+        return jpa.findByOrderId(orderId).map(JpaPaymentRepository::toDomain);
+    }
+
+    private static Payment toDomain(PaymentEntity e) {
+        Payment p = "APPROVED".equals(e.getStatus())
+                ? Payment.approved(e.getWorkspaceId(), e.getOrderId(),
+                        Plan.valueOf(e.getPlan()), e.getAmountKrw(), e.getPaymentKey())
+                : Payment.failed(e.getWorkspaceId(), e.getOrderId(),
+                        Plan.valueOf(e.getPlan()), e.getAmountKrw(), e.getFailReason());
+        p.setId(e.getId());
+        p.setCreatedAt(e.getCreatedAt());
+        return p;
     }
 }

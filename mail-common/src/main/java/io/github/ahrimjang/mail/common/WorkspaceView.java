@@ -19,6 +19,8 @@ public record WorkspaceView(
         boolean billingRegistered,
         Instant createdAt,
         long memberCount,
-        long monthlySent
+        long monthlySent,
+        /** 다음 자동 결제일("2027-01-22"). null = 자동 갱신 대상 아님(무료·수동 부여 플랜). */
+        String nextBillingDate
 ) {
 }

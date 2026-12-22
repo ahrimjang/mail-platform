@@ -9,6 +9,7 @@ import io.github.ahrimjang.mail.core.domain.User;
 import io.github.ahrimjang.mail.core.domain.Workspace;
 import io.github.ahrimjang.mail.core.port.MailMessageRepository;
 import io.github.ahrimjang.mail.core.port.PasswordHasher;
+import io.github.ahrimjang.mail.core.port.SubscriptionRepository;
 import io.github.ahrimjang.mail.core.port.UserRepository;
 import io.github.ahrimjang.mail.core.port.WorkspaceContext;
 import io.github.ahrimjang.mail.core.port.WorkspaceRepository;
@@ -31,9 +32,12 @@ public class WorkspaceService {
     private final PasswordHasher hasher;
     private final WorkspaceContext ctx;
     private final PlanLimits planLimits;
+    private final SubscriptionRepository subscriptions;
 
     public WorkspaceService(WorkspaceRepository workspaces, UserRepository users,
-                            PasswordHasher hasher, WorkspaceContext ctx, PlanLimits planLimits) {
+                            PasswordHasher hasher, WorkspaceContext ctx, PlanLimits planLimits,
+                            SubscriptionRepository subscriptions) {
+        this.subscriptions = subscriptions;
         this.workspaces = workspaces;
         this.users = users;
         this.hasher = hasher;
@@ -137,7 +141,9 @@ public class WorkspaceService {
         return new WorkspaceView(w.getId(), w.getName(), plan.name(),
                 plan.monthlySendLimit(), plan.contactLimit(), plan.memberLimit(), plan.sendRateCap(),
                 w.getSendRatePerSec(), w.getBillingKey() != null, w.getCreatedAt(),
-                users.countByWorkspaceId(w.getId()), planLimits.monthlySent(w.getId()));
+                users.countByWorkspaceId(w.getId()), planLimits.monthlySent(w.getId()),
+                // 자동 갱신 대상일 때만 값이 있다(무료·운영자 부여 플랜은 null)
+                subscriptions.find(w.getId()).map(s -> s.periodDue().toString()).orElse(null));
     }
 
     private static WorkspaceUserView toUserView(User u) {
