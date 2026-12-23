@@ -196,7 +196,7 @@ export default function PricingCalculator() {
 
         {stale && (
           <p className="op-card" style={{ padding: "10px 16px", fontSize: 13, color: "var(--op-muted)", margin: "0 0 14px" }}>
-            가격을 다시 확인하는 중입니다. 아래 구독자 수 기준 요금은 {checkedOnText()}에 확인한 값입니다.
+            비교 요금을 다시 확인하는 중입니다. 아래 구독자 수 기준 요금은 {checkedOnText()}에 확인한 값입니다.
           </p>
         )}
 
@@ -248,13 +248,13 @@ export default function PricingCalculator() {
             <div className="op-card op-card-pad">
               <div style={{ fontSize: 13, fontWeight: 700, color: "var(--op-muted)" }}>구독자 수 기준 요금제</div>
               <div style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 6px" }}>
-                {result.comparePrice != null ? `월 ${won(result.comparePrice)}` : "문의"}
+                {result.comparePrice != null ? `월 ${won(result.comparePrice)}` : "—"}
               </div>
               <div style={{ fontSize: 12.5, color: "var(--op-faint)" }}>
                 {result.comparePrice == null
-                  ? `구독자 ${num(MAX_SUBSCRIBERS)}명 초과 구간은 계산하지 않습니다`
+                  ? `구독자 ${num(MAX_SUBSCRIBERS)}명 초과는 계산 범위 밖입니다`
                   : result.compareFree
-                    ? `구독자 ${num(result.compareTierMax!)}명 이하 · 월 2회 이하 발송`
+                    ? `무료 구간 · 구독자 ${num(result.compareTierMax!)}명 이하 · 월 2회 이하 발송`
                     : `구독자 ${num(result.compareTierMax!)}명 구간 · 발송 횟수 무제한`}
               </div>
             </div>
@@ -275,17 +275,14 @@ export default function PricingCalculator() {
 
           <div className="op-card op-card-pad" style={{ marginTop: 16 }}>
             <h2 style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 8px" }}>
-              {headline(result)}
+              {overMax ? "10만 명이 넘는 명단은 따로 안내해 드려요" : headline(result)}
             </h2>
             <p style={{ margin: 0, fontSize: 14, color: "var(--op-muted)", lineHeight: 1.8 }}>
-              {bodyText(result, plans)}
+              {overMax
+                ? `구독자 ${num(subscribers)}명 규모는 발송량에 맞춰 견적을 드립니다. 한 달에 몇 번 보내는지 함께 알려 주세요.`
+                : bodyText(result, plans)}
               {result.kind === "OUT_OF_RANGE" && <> <a className="op-linkbtn" href={inquiryHref}>도입 문의</a></>}
             </p>
-            {overMax && (
-              <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--op-muted)" }}>
-                구독자 {num(MAX_SUBSCRIBERS)}명을 넘는 규모는 <a className="op-linkbtn" href={inquiryHref}>문의</a>해 주세요.
-              </p>
-            )}
             <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--op-faint)" }}>
               발송 횟수를 바꿔 보세요. 구독자 수 기준 요금은 그대로이고, Outpace 요금만 움직입니다.
             </p>
@@ -333,7 +330,7 @@ export default function PricingCalculator() {
                     <td style={{ padding: "10px 14px", textAlign: "right" }}>{num(row.subscribers)}명</td>
                     <td style={{ padding: "10px 14px", textAlign: "right" }}>{row.label}</td>
                     <td style={{ padding: "10px 14px", textAlign: "right" }}>{num(r.volume)}통</td>
-                    <td style={{ padding: "10px 14px", textAlign: "right" }}>{r.comparePrice != null ? won(r.comparePrice) : "문의"}</td>
+                    <td style={{ padding: "10px 14px", textAlign: "right" }}>{r.comparePrice != null ? won(r.comparePrice) : "—"}</td>
                     <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700 }}>
                       {r.plan?.monthlyPriceKrw != null ? won(r.plan.monthlyPriceKrw) : "문의"}
                     </td>
