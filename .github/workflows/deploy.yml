@@ -49,6 +49,9 @@ jobs:
 
       # api/worker 는 같은 Dockerfile 의 build 스테이지를 공유 — gha 캐시로
       # 두 번째 빌드는 jar 산출까지 재사용된다. sha 태그는 롤백용.
+      # 캐시는 이미지마다 scope 를 따로 둔다 — scope 를 안 주면 셋이 한 자리를 같이 써서, 마지막에 도는
+      # front 빌드가 캐시 목록을 자기 것으로 덮어쓰고 다음 배포의 api 빌드가 의존성부터 다시 받는다.
+      # worker 는 api 가 방금 올린 build 스테이지를 받아 쓰도록 api scope 도 함께 읽는다.
       - name: api 이미지
         uses: docker/build-push-action@v6
         with:
@@ -58,8 +61,8 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}-api:latest
             ghcr.io/${{ github.repository }}-api:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
       - name: worker 이미지
         uses: docker/build-push-action@v6
@@ -70,8 +73,10 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}-worker:latest
             ghcr.io/${{ github.repository }}-worker:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: |
+            type=gha,scope=api
+            type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
 
       - name: front 이미지
         uses: docker/build-push-action@v6
@@ -85,8 +90,8 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}-front:latest
             ghcr.io/${{ github.repository }}-front:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=front
+          cache-to: type=gha,mode=max,scope=front
 
   deploy:
     needs: build
