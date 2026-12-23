@@ -337,6 +337,22 @@ function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
           </div>
         )}
       </div>
+      <div className="op-card" style={{ marginTop: 14 }}>
+        <div className="op-list-head">
+          <b>유입 경로별</b>
+          <span className="faint" style={{ fontSize: 12.5 }}> — 가입할 때 주소에 붙어 있던 ref 값 기준, 전체 기간 누적.</span>
+        </div>
+        <div className="op-thead" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+          <span>경로</span>
+          {FUNNEL_STEPS.map((s) => <span key={s.key}>{s.label}</span>)}
+        </div>
+        {(data?.byRef ?? []).map((w) => (
+          <div key={w.weekStart ?? "(none)"} className="op-trow" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+            <span className={w.weekStart ? undefined : "faint"}>{w.weekStart ?? "경로 없음"}</span>
+            {FUNNEL_STEPS.map((s) => <span key={s.key}>{cell(w, s.key)}</span>)}
+          </div>
+        ))}
+      </div>
       <p className="faint" style={{ fontSize: 12.5, lineHeight: 1.7, marginTop: 10 }}>
         월 반복 매출은 자동 결제 대상(셀프 결제로 시작한 구독)의 플랜 월정액 합계예요. 운영자가 부여한 플랜은 청구되지 않아 넣지 않습니다.
       </p>

@@ -11,6 +11,11 @@ public record SignupRequest(
         String email,
         String password,
         String displayName,
-        String companyName
+        String companyName,
+        String ref           // 가입 유입 경로(공개 페이지의 ?ref= 값) — 없으면 null
 ) {
+    /** ref 도입 이전 시그니처 호환. */
+    public SignupRequest(String email, String password, String displayName, String companyName) {
+        this(email, password, displayName, companyName, null);
+    }
 }

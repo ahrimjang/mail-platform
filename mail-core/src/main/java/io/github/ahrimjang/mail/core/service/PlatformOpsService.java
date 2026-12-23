@@ -199,7 +199,8 @@ public class PlatformOpsService {
         return new io.github.ahrimjang.mail.common.OpsFunnelView(
                 funnel.weeklyCohorts(since, zone, SendingWarmupService.WARMUP_THRESHOLD),
                 funnel.total(SendingWarmupService.WARMUP_THRESHOLD),
-                paid, billed, revenue);
+                paid, billed, revenue,
+                funnel.byRef(SendingWarmupService.WARMUP_THRESHOLD));
     }
 
     /** 가입 대기 신청 명단 — 신청순. 정원을 올린 뒤 운영자가 직접 안내한다(자동 발송 없음). */

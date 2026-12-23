@@ -19,6 +19,9 @@ public interface PlatformFunnelRepository {
     /** 전체 기간 합계({@code weekStart} 는 null). */
     OpsFunnelView.Week total(int warmupThreshold);
 
+    /** 가입 유입 경로별 누적 퍼널 — 가입 많은 순. 행의 weekStart 자리에 경로 이름(없는 가입은 null). */
+    List<OpsFunnelView.Week> byRef(int warmupThreshold);
+
     /** 플랜별 워크스페이스 수 — 유료 워크스페이스 수 계산용. */
     Map<String, Long> workspacesByPlan();
 

@@ -28,12 +28,15 @@ public class AuthController {
     private final io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification;
     private final io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist;
     private final io.github.ahrimjang.mail.core.service.MemberInviteService invites;
+    private final io.github.ahrimjang.mail.core.service.SignupRefService signupRefs;
 
     public AuthController(AuthService authService,
                           io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset,
                           io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification,
                           io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist,
-                          io.github.ahrimjang.mail.core.service.MemberInviteService invites) {
+                          io.github.ahrimjang.mail.core.service.MemberInviteService invites,
+                          io.github.ahrimjang.mail.core.service.SignupRefService signupRefs) {
+        this.signupRefs = signupRefs;
         this.waitlist = waitlist;
         this.invites = invites;
         this.authService = authService;
@@ -97,13 +100,17 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<AuthResponse> signup(@RequestBody SignupRequest request) {
         AuthResponse response = authService.signup(request);
+        signupRefs.record(response.email(), request.ref());   // 유입 경로(있을 때만) — 실패해도 가입은 성공
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /** 구글 로그인 — 계정이 없으면 즉석 가입. ID 토큰 검증은 서버가 한다. */
     @PostMapping("/google")
     public AuthResponse google(@RequestBody io.github.ahrimjang.mail.common.GoogleLoginRequest request) {
-        return authService.loginWithGoogle(request.idToken());
+        AuthResponse response = authService.loginWithGoogle(request.idToken());
+        // 즉석 가입으로 방금 생긴 워크스페이스에만 남는다 — 기존 계정의 로그인은 건드리지 않는다
+        signupRefs.record(response.email(), request.ref());
+        return response;
     }
 
     /** Authenticate an existing user and return a freshly issued token. */

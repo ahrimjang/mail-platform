@@ -426,6 +426,7 @@ export interface OpsFunnelView {
   paidWorkspaces: number;     // 지금 유료 플랜(운영자 부여 포함)
   billedWorkspaces: number;   // 그중 자동 결제 대상
   monthlyRevenueKrw: number;  // 자동 결제 대상의 월정액 합계
+  byRef: OpsFunnelWeek[];     // 유입 경로별 누적 — weekStart 자리에 경로 이름(경로 없는 가입은 null)
 }
 
 /** 가입 대기 신청 한 줄 (mail-common OpsWaitlistEntry 미러) */

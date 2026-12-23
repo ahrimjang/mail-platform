@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../outpace/auth";
+import { clearSignupRef, pendingSignupRef } from "../outpace/signupRef";
 import BrandPanel from "../components/BrandPanel";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 
@@ -72,13 +73,14 @@ export default function Signup() {
         headers: { "Content-Type": "application/json" },
         // A signup registers the company: the workspace becomes the tenant and
         // this account runs it as ADMIN.
-        body: JSON.stringify({ email, password, displayName: name, companyName: workspace }),
+        body: JSON.stringify({ email, password, displayName: name, companyName: workspace, ref: pendingSignupRef() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error ?? "계정 생성에 실패했습니다.");
         return;
       }
+      clearSignupRef();
       login(data.token, data.email, data.role, data.workspaceName);
       nav("/", { replace: true });
     } catch {

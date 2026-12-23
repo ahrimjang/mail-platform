@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./outpace/auth";
 import { useSeo } from "./seo";
@@ -19,6 +20,7 @@ import EmailEditor from "./pages/EmailEditor";
 import TextEditor from "./pages/TextEditor";
 import HtmlEditor from "./pages/HtmlEditor";
 import GuideArticle from "./pages/GuideArticle";
+import { captureSignupRef } from "./outpace/signupRef";
 import PricingCalculator from "./pages/PricingCalculator";
 import Pricing from "./pages/Pricing";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -56,6 +58,9 @@ function ShellGate() {
 function AppRoutes() {
   // 경로별 title·description·canonical·OG 갱신 (공개 페이지만 색인, 나머지는 noindex)
   useSeo();
+  // 가입 유입 경로(?ref=) — 어느 페이지로 들어왔든 가입 때까지 들고 있는다
+  const { search } = useLocation();
+  useEffect(() => { captureSignupRef(search); }, [search]);
   return (
     <Routes>
       <Route path="/login" element={<AuthOnly><Login /></AuthOnly>} />

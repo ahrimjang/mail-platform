@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../outpace/auth";
+import { clearSignupRef, pendingSignupRef } from "../outpace/signupRef";
 
 /* VITE_GOOGLE_CLIENT_ID 가 설정된 배포에서만 진짜 구글 버튼을 그린다 —
    미설정(로컬 기본)이면 안내 버튼으로 폴백. 로그인·가입 화면이 공유한다:
@@ -33,13 +34,14 @@ export default function GoogleSignInButton({ onError }: Props) {
             const res = await fetch("/api/auth/google", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ idToken: resp.credential }),
+              body: JSON.stringify({ idToken: resp.credential, ref: pendingSignupRef() }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               onError(data.error ?? "Google 로그인에 실패했습니다.");
               return;
             }
+            clearSignupRef();
             login(data.token, data.email, data.role, data.workspaceName);
             nav("/", { replace: true });
           } catch {
