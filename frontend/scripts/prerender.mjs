@@ -86,7 +86,7 @@ function faqJsonLd(body) {
 }
 
 // FAQ 구조화 데이터를 붙일 경로
-const FAQ_PAGES = new Set(["/pricing", "/pricing/calculator"]);
+const FAQ_PAGES = new Set(["/pricing", "/pricing/calculator", "/guide/group-notice", "/guide/sender-authentication", "/guide/ad-mail-labeling"]);
 
 // 서치콘솔·서치어드바이저 소유 확인 — 값이 있을 때만 넣는다(빌드 인자, 없으면 태그 자체가 없다)
 const verification = [
@@ -113,7 +113,7 @@ for (const [path, page] of Object.entries(PUBLIC_PAGES)) {
   const file = path === "/" ? resolve(dist, "index.html") : resolve(dist, path.slice(1), "index.html");
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
-  console.log(`prerender ${path.padEnd(20)} ${String(text(body).length).padStart(6)}자`);
+  console.log(`prerender ${path.padEnd(30)} ${String(text(body).length).padStart(6)}자`);
 }
 
 // 콘솔 경로의 폴백 — 본문 없는 껍데기. 색인 대상이 아니다.

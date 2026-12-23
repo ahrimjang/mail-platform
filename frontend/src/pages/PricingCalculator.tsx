@@ -344,6 +344,10 @@ export default function PricingCalculator() {
             크면 대체로 발송량 기준이 유리하고, 보내는 횟수가 적을수록 차이가 커집니다. 다만 한 달 발송량이 5만
             통을 넘으면 Outpace 는 별도 문의 구간입니다.
           </p>
+          <p style={proseStyle}>
+            회원 명단으로 공지를 처음 보낸다면 <Link className="op-linkbtn" to="/guide/group-notice">모임·동호회 공지 메일 시작하기</Link>를
+            함께 보세요.
+          </p>
           <SourceNotice />
         </section>
 

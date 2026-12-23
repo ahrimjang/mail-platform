@@ -96,7 +96,8 @@ export default function Landing() {
                 <div style={{ fontSize: 26, marginBottom: 10 }}>🏘️</div>
                 <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>커뮤니티 · 동호회</h3>
                 <p style={{ margin: 0, fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.75 }}>
-                  회원 수천 명, 공지는 한 달에 한두 번. 명단 크기로 매달 내는 요금이 아까웠다면요.
+                  회원 수천 명, 공지는 한 달에 한두 번. 명단 크기로 매달 내는 요금이 아까웠다면요.{" "}
+                  <Link to="/guide/group-notice" className="op-linkbtn">모임 공지 메일 시작하기</Link>
                 </p>
               </div>
               <div className="op-card op-card-pad">

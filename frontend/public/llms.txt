@@ -68,6 +68,7 @@ Outpace 는 명단은 크지만 자주 보내지 않는 곳에 맞습니다. 대
 - [요금제](https://outpacemail.com/pricing): 요금제별 가격·한도·기능 비교와 자주 묻는 질문
 - [요금 계산기](https://outpacemail.com/pricing/calculator): 구독자 수와 월 발송 횟수로 구독자 수 기준 요금과 발송량 기준 요금을 나란히 계산
 - [사용 가이드](https://outpacemail.com/guide): 연락처 가져오기부터 첫 발송, 결과 확인까지
+- [모임·동호회 공지 메일 시작하기](https://outpacemail.com/guide/group-notice): 회원 명단 정리, 공지 쓰기, 시험 발송, 첫 발송 제한(50명씩), 결과 확인과 비용
 - [개발자 가이드](https://outpacemail.com/developers): 구독 API 요청·응답·오류 코드
 - [가입](https://outpacemail.com/signup): 무료로 시작하기
 - [이용약관](https://outpacemail.com/terms)

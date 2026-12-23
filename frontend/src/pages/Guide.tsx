@@ -29,6 +29,9 @@ export default function Guide() {
         아래 순서대로 한 번만 따라가면 첫 발송까지 갑니다. 대시보드의 체크리스트가 같은
         순서로 다음 할 일을 알려줘요.
       </p>
+      <p>
+        모임 공지를 처음 보낸다면 → <Link to="/guide/group-notice" className="op-linkbtn">모임·동호회 공지 메일, 처음부터 끝까지</Link>
+      </p>
       <div className="op-card" style={{ padding: "12px 16px", margin: "6px 0 18px" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontSize: 13 }}>
           {TOC.map((t) => <a key={t.id} href={`#${t.id}`} className="op-linkbtn" style={{ fontWeight: 600 }}>{t.label}</a>)}

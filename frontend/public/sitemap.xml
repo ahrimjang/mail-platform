@@ -27,6 +27,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://outpacemail.com/guide/group-notice</loc>
+    <lastmod>2026-09-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://outpacemail.com/developers</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>monthly</changefreq>

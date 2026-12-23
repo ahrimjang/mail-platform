@@ -11,6 +11,7 @@
  */
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { GUIDES, PUBLISHED_GUIDE_PAGES, guidePath } from "./content/guides";
 
 export const SITE_URL = "https://outpacemail.com";
 const SITE_NAME = "Outpace";
@@ -38,6 +39,8 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
     description:
       "연락처 가져오기부터 이메일 작성, 예약 발송, 오픈·클릭 확인까지 순서대로 안내합니다. 수신거부와 반송 처리는 자동입니다.",
   },
+  // 가이드 글 — 공개된 것만(content/guides.ts 의 published)
+  ...PUBLISHED_GUIDE_PAGES,
   "/developers": {
     title: "개발자 가이드 — 구독 API 연동 | Outpace",
     description:
@@ -83,7 +86,9 @@ export function useSeo() {
   const { pathname } = useLocation();
   useEffect(() => {
     const page = PUBLIC_PAGES[pathname];
-    const title = page ? page.title : `${SITE_NAME} 콘솔`;
+    // 공개 보류 중인 가이드 글은 제목만 제 것을 쓰고 색인은 막는다
+    const hiddenGuide = GUIDES.find((g) => !g.published && guidePath(g.slug) === pathname);
+    const title = page ? page.title : hiddenGuide ? hiddenGuide.title : `${SITE_NAME} 콘솔`;
     const description = page
       ? page.description
       : "Outpace 콘솔 — 캠페인 발송과 수신자 관리를 한곳에서.";

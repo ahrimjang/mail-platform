@@ -18,6 +18,7 @@ import Lists from "./pages/Lists";
 import EmailEditor from "./pages/EmailEditor";
 import TextEditor from "./pages/TextEditor";
 import HtmlEditor from "./pages/HtmlEditor";
+import GuideArticle from "./pages/GuideArticle";
 import PricingCalculator from "./pages/PricingCalculator";
 import Pricing from "./pages/Pricing";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -76,6 +77,7 @@ function AppRoutes() {
       <Route path="/developers" element={<Developers />} />
       {/* 사용 가이드 — 가입 전 방문자도 보는 공개 문서 */}
       <Route path="/guide" element={<Guide />} />
+      <Route path="/guide/:slug" element={<GuideArticle />} />
 
       {/* App shell (top nav) wraps the primary screens. 비로그인 "/"는 소개 랜딩. */}
       <Route path="/" element={<ShellGate />}>
