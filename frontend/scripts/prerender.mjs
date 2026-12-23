@@ -8,7 +8,7 @@
 //   app.html                          본문 없는 앱 껍데기(noindex) — 콘솔 경로의 폴백(nginx try_files)
 //   sitemap.xml                       lastmod 를 빌드 날짜로
 //
-// 요금 숫자처럼 API 로 그려지는 값은 빌드 시점 초기값(Pricing.tsx 의 PLAN_FALLBACK)이 박힌다 —
+// 요금 숫자처럼 API 로 그려지는 값은 빌드 시점 초기값(src/outpace/plans.ts 의 PLAN_FALLBACK)이 박힌다 —
 // 가격이 바뀌면 그 값을 고치고 다시 배포해야 한다.
 import { build } from "vite";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
