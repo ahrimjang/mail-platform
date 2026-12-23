@@ -25,7 +25,7 @@ export const GUIDES: GuideMeta[] = [
     updated: "2026년 12월 23일 기준 · 화면이 바뀌면 함께 갱신합니다",
     label: "모임·동호회 공지 메일 시작하기",
     published: true,
-    related: ["/guide/ad-mail-labeling", "/guide/sender-authentication", "/pricing"],
+    related: ["/guide/sender-authentication", "/pricing"],
   },
   {
     // 공개 보류 — 서비스 발송 메일의 실제 인증 결과(spf·dkim·dmarc pass)를 확인한 뒤 공개한다
@@ -37,19 +37,7 @@ export const GUIDES: GuideMeta[] = [
     updated: "수신 서비스 요건은 2026년 12월 23일 확인 · 요건은 바뀔 수 있습니다",
     label: "SPF·DKIM·DMARC 쉽게 이해하기",
     published: false,
-    related: ["/guide/ad-mail-labeling", "/guide/group-notice", "/pricing/calculator"],
-  },
-  {
-    // 공개 보류 — 법령을 설명하는 글이라 출처표 확인·승인 뒤에 공개한다
-    slug: "ad-mail-labeling",
-    heading: "광고성 메일, 무엇을 표시해야 하나요",
-    title: "광고성 메일 (광고) 표기 방법 — 제목·본문에 꼭 넣어야 하는 것 | Outpace",
-    description:
-      "이메일로 홍보·이벤트 안내를 보낼 때 지켜야 하는 것들: 사전 수신 동의, 제목의 (광고) 표시, 전송자 정보, 수신거부 안내, 수신거부 처리 결과 통지, 2년마다 동의 확인. 정보통신망법 제50조 기준으로 정리했습니다.",
-    updated: "2026년 10월 2일 시행 법령과 한국인터넷진흥원 안내서(2026년 11월판) 기준 · 2026년 12월 23일 확인",
-    label: "광고성 메일 표기 안내",
-    published: false,
-    related: ["/guide/group-notice", "/guide/sender-authentication", "/pricing"],
+    related: ["/guide/group-notice", "/pricing/calculator"],
   },
 ];
 
