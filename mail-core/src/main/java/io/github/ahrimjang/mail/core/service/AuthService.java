@@ -97,7 +97,7 @@ public class AuthService {
         user.setWorkspaceId(workspace.getId());
         user.setRole("ADMIN");
         User saved = users.save(user);
-        String token = tokens.issue(saved);
+        String token = tokens.issue(saved, io.github.ahrimjang.mail.core.domain.LoginMethod.PASSWORD);
 
         // 소유 검증 메일 — 발송 실패해도 가입은 성공(콘솔 배너의 재발송이 복구 경로)
         verification.send(saved);
@@ -133,7 +133,7 @@ public class AuthService {
         String workspaceName = workspaces.findById(user.getWorkspaceId())
                 .map(Workspace::getName)
                 .orElse(null);
-        return new AuthResponse(tokens.issue(user), user.getEmail(), user.getDisplayName(),
+        return new AuthResponse(tokens.issue(user, io.github.ahrimjang.mail.core.domain.LoginMethod.PASSWORD), user.getEmail(), user.getDisplayName(),
                 workspaceName, user.getRole(), user.isEmailVerified());
     }
 
@@ -177,7 +177,7 @@ public class AuthService {
             // 위에서 emailVerified 를 강제했으므로 여기 도달하면 구글이 소유를 검증한 주소다
             created.setEmailVerifiedAt(java.time.Instant.now());
             User saved = users.save(created);
-            return new AuthResponse(tokens.issue(saved), saved.getEmail(), saved.getDisplayName(),
+            return new AuthResponse(tokens.issue(saved, io.github.ahrimjang.mail.core.domain.LoginMethod.GOOGLE), saved.getEmail(), saved.getDisplayName(),
                     workspace.getName(), saved.getRole(), saved.isEmailVerified());
         }
 
@@ -199,7 +199,7 @@ public class AuthService {
         String workspaceName = workspaces.findById(user.getWorkspaceId())
                 .map(Workspace::getName)
                 .orElse(null);
-        return new AuthResponse(tokens.issue(user), user.getEmail(), user.getDisplayName(),
+        return new AuthResponse(tokens.issue(user, io.github.ahrimjang.mail.core.domain.LoginMethod.GOOGLE), user.getEmail(), user.getDisplayName(),
                 workspaceName, user.getRole(), user.isEmailVerified());
     }
 }

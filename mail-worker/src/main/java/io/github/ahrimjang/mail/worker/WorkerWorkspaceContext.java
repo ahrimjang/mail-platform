@@ -31,4 +31,9 @@ public class WorkerWorkspaceContext implements WorkspaceContext {
     public boolean isPlatformOperator() {
         throw new IllegalStateException("worker has no request workspace context");
     }
+
+    @Override
+    public String loginMethod() {
+        throw new IllegalStateException("worker has no request workspace context");
+    }
 }

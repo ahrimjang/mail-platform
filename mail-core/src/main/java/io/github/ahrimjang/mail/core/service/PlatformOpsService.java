@@ -10,6 +10,7 @@ import io.github.ahrimjang.mail.common.OpsWorkspaceRow;
 import io.github.ahrimjang.mail.common.WorkspaceUserView;
 import io.github.ahrimjang.mail.core.domain.Campaign;
 import io.github.ahrimjang.mail.core.domain.Plan;
+import io.github.ahrimjang.mail.core.domain.LoginMethod;
 import io.github.ahrimjang.mail.core.domain.PlatformAuditEntry;
 import io.github.ahrimjang.mail.core.domain.User;
 import io.github.ahrimjang.mail.core.domain.Workspace;
@@ -56,7 +57,12 @@ public class PlatformOpsService {
     static final int MAX_SEARCH = 100;
     static final int MAX_AUDIT = 200;
 
+    /** 프론트가 이 문구를 그대로 보여 준다 — 무엇을 하면 열리는지까지 적는다. */
+    static final String GOOGLE_LOGIN_REQUIRED =
+            "운영 콘솔은 구글 로그인으로 들어온 세션에서만 열 수 있어요. 로그아웃한 뒤 구글 로그인으로 다시 들어와 주세요.";
+
     private final WorkspaceContext ctx;
+    private boolean requireGoogleLogin;
     private final WorkspaceRepository workspaces;
     private final UserRepository users;
     private final CampaignRepository campaigns;
@@ -83,6 +89,15 @@ public class PlatformOpsService {
         this.messages = messages;
         this.audit = audit;
         this.notifications = notifications;
+    }
+
+    /**
+     * 운영 콘솔을 구글 로그인 세션으로만 열 것인가({@code APP_OPS_REQUIRE_GOOGLE_LOGIN}).
+     * 기본은 꺼짐 — 운영자 계정이 구글 로그인으로 들어올 수 있는지 확인한 뒤에 켠다.
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.platform.ops-require-google-login:false}")
+    public void setRequireGoogleLogin(boolean requireGoogleLogin) {
+        this.requireGoogleLogin = requireGoogleLogin;
     }
 
     // ── 조회 ─────────────────────────────────────────────────────────────
@@ -198,7 +213,7 @@ public class PlatformOpsService {
     public List<OpsAuditEntry> audit(int limit) {
         requireOperator();
         return audit.findRecent(Math.max(1, Math.min(MAX_AUDIT, limit))).stream()
-                .map(e -> new OpsAuditEntry(e.getId(), e.getActorEmail(), e.getAction(), e.getWorkspaceId(),
+                .map(e -> new OpsAuditEntry(e.getId(), e.getActorEmail(), e.getLoginMethod(), e.getAction(), e.getWorkspaceId(),
                         e.getCampaignId(), e.getDetail(), e.getCreatedAt()))
                 .toList();
     }
@@ -341,6 +356,11 @@ public class PlatformOpsService {
         if (!ctx.isPlatformOperator()) {
             throw new ForbiddenException("플랫폼 운영자 권한이 필요합니다.");
         }
+        // 운영자 권한은 테넌트 경계의 유일한 예외라 일반 계정보다 한 겹 더 본다 — 켜져 있으면
+        // 구글 로그인으로 연 세션만 통과한다. 조회·조치 모두 같은 문을 지난다.
+        if (requireGoogleLogin && !LoginMethod.GOOGLE.equals(ctx.loginMethod())) {
+            throw new ForbiddenException(GOOGLE_LOGIN_REQUIRED);
+        }
     }
 
     private static String requireReason(String reason) {
@@ -356,7 +376,7 @@ public class PlatformOpsService {
     }
 
     private void record(String action, Long workspaceId, Long campaignId, String detail) {
-        audit.save(PlatformAuditEntry.of(ctx.currentUserEmail(), action, workspaceId, campaignId,
+        audit.save(PlatformAuditEntry.of(ctx.currentUserEmail(), ctx.loginMethod(), action, workspaceId, campaignId,
                 detail.length() > 500 ? detail.substring(0, 500) : detail));
     }
 

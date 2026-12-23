@@ -16,16 +16,19 @@ public class PlatformAuditEntry {
 
     private Long id;
     private String actorEmail;
+    /** 조치 당시 세션의 로그인 수단(LoginMethod) — V47 이전 기록과 옛 토큰은 null. */
+    private String loginMethod;
     private String action;
     private Long workspaceId;
     private Long campaignId;
     private String detail;
     private Instant createdAt;
 
-    public static PlatformAuditEntry of(String actorEmail, String action, Long workspaceId,
+    public static PlatformAuditEntry of(String actorEmail, String loginMethod, String action, Long workspaceId,
                                         Long campaignId, String detail) {
         PlatformAuditEntry e = new PlatformAuditEntry();
         e.actorEmail = actorEmail;
+        e.loginMethod = loginMethod;
         e.action = action;
         e.workspaceId = workspaceId;
         e.campaignId = campaignId;
@@ -38,6 +41,8 @@ public class PlatformAuditEntry {
     public void setId(Long id) { this.id = id; }
     public String getActorEmail() { return actorEmail; }
     public void setActorEmail(String actorEmail) { this.actorEmail = actorEmail; }
+    public String getLoginMethod() { return loginMethod; }
+    public void setLoginMethod(String loginMethod) { this.loginMethod = loginMethod; }
     public String getAction() { return action; }
     public void setAction(String action) { this.action = action; }
     public Long getWorkspaceId() { return workspaceId; }

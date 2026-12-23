@@ -2,6 +2,7 @@ package io.github.ahrimjang.mail.infra.security;
 
 import io.github.ahrimjang.mail.core.domain.User;
 import io.github.ahrimjang.mail.core.port.TokenService;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -20,6 +21,9 @@ import java.util.Optional;
 @Component
 public class JwtTokenService implements TokenService {
 
+    /** 세션을 연 수단(LoginMethod)을 담는 클레임 이름. */
+    private static final String LOGIN_METHOD_CLAIM = "lm";
+
     private final SecretKey key;
     private final long expirationMinutes;
 
@@ -31,11 +35,12 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
-    public String issue(User user) {
+    public String issue(User user, String loginMethod) {
         Date now = Date.from(Instant.now());
         Date expiration = Date.from(Instant.now().plusSeconds(expirationMinutes * 60));
         return Jwts.builder()
                 .subject(user.getEmail())
+                .claim(LOGIN_METHOD_CLAIM, loginMethod)
                 .issuedAt(now)
                 .expiration(expiration)
                 .signWith(key)
@@ -43,15 +48,18 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
-    public Optional<String> verify(String token) {
+    public Optional<Session> verify(String token) {
         try {
-            String subject = Jwts.parser()
+            Claims claims = Jwts.parser()
                     .verifyWith(key)
                     .build()
                     .parseSignedClaims(token)
-                    .getPayload()
-                    .getSubject();
-            return Optional.of(subject);
+                    .getPayload();
+            if (claims.getSubject() == null) {
+                return Optional.empty();
+            }
+            // 이 표기가 생기기 전에 발급된 토큰에는 값이 없다 — null 로 둔다
+            return Optional.of(new Session(claims.getSubject(), claims.get(LOGIN_METHOD_CLAIM, String.class)));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

@@ -428,6 +428,7 @@ export interface OpsWaitlistEntry {
 export interface OpsAuditEntry {
   id: number;
   actorEmail: string;
+  loginMethod: string | null; // PASSWORD | GOOGLE — 기록이 없으면 null
   action: string; // SUSPEND | UNSUSPEND | CHANGE_PLAN | REVOKE_API_KEY | ABORT_CAMPAIGN
   workspaceId: number | null;
   campaignId: number | null;

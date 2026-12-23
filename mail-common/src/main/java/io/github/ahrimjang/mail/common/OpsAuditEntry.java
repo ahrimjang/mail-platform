@@ -6,6 +6,8 @@ import java.time.Instant;
 public record OpsAuditEntry(
         Long id,
         String actorEmail,
+        /** 조치 당시 세션의 로그인 수단 — PASSWORD | GOOGLE, 기록이 없으면 null. */
+        String loginMethod,
         String action,
         Long workspaceId,
         Long campaignId,

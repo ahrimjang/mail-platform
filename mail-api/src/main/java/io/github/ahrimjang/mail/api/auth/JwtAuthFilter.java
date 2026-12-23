@@ -36,9 +36,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             // 비활성화된 멤버의 토큰은 유효 기간이 남아 있어도 인증으로 치지 않는다(→ 401)
-            tokens.verify(token).filter(email -> !memberAccess.isDeactivated(email))
-                    .ifPresent(email -> SecurityContextHolder.getContext().setAuthentication(
-                    new UsernamePasswordAuthenticationToken(email, null, List.of())));
+            tokens.verify(token).filter(session -> !memberAccess.isDeactivated(session.email()))
+                    .ifPresent(session -> {
+                        var auth = new UsernamePasswordAuthenticationToken(session.email(), null, List.of());
+                        // 세션을 연 수단 — SecurityWorkspaceContext.loginMethod() 가 꺼내 쓴다
+                        auth.setDetails(session.loginMethod());
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    });
         }
         chain.doFilter(request, response);
     }

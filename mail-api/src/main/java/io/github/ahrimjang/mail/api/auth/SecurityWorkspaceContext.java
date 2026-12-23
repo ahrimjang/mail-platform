@@ -43,6 +43,15 @@ public class SecurityWorkspaceContext implements WorkspaceContext {
         return currentUser().isPlatformOperator();
     }
 
+    @Override
+    public String loginMethod() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            throw new IllegalStateException("no authenticated request context");
+        }
+        return auth.getDetails() instanceof String method ? method : null;
+    }
+
     private User currentUser() {
         return users.findByEmail(authenticatedEmail())
                 .orElseThrow(() -> new IllegalStateException("authenticated user no longer exists"));

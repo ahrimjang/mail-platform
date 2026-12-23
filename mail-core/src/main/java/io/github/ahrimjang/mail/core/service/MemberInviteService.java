@@ -164,7 +164,7 @@ public class MemberInviteService {
         User saved = users.save(user);
         String workspaceName = workspaces.findById(invite.workspaceId()).map(Workspace::getName).orElse(null);
         log.info("초대 수락: workspace={} role={}", invite.workspaceId(), invite.role());
-        return new AuthResponse(tokens.issue(saved), saved.getEmail(), saved.getDisplayName(),
+        return new AuthResponse(tokens.issue(saved, io.github.ahrimjang.mail.core.domain.LoginMethod.PASSWORD), saved.getEmail(), saved.getDisplayName(),
                 workspaceName, saved.getRole(), true);
     }
 

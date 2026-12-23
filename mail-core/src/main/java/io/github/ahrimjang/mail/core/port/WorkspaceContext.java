@@ -22,4 +22,10 @@ public interface WorkspaceContext {
      * 다루는 /ops 화면의 게이트. 워크스페이스 ADMIN 과는 무관하다.
      */
     boolean isPlatformOperator();
+
+    /**
+     * 이 요청의 세션이 열린 수단({@link io.github.ahrimjang.mail.core.domain.LoginMethod}).
+     * 표기가 없는 옛 토큰이면 null.
+     */
+    String loginMethod();
 }

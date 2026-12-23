@@ -162,7 +162,7 @@ class MemberInviteServiceTest {
         when(members.markInviteAccepted(eq("tok"), any())).thenReturn(true);
         when(hasher.hash("s3cretpass")).thenReturn("hashed");
         when(users.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(any())).thenReturn("jwt");
+        when(tokens.issue(any(), any())).thenReturn("jwt");
 
         var response = service.accept(new AcceptInviteRequest("tok", "s3cretpass", "지민"));
 

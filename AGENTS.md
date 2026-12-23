@@ -49,13 +49,13 @@ frontend      React18+Vite+TS, 의존성 없는 콘솔(op- 클래스, src/outpac
 
 ## 반드시 알아야 할 불변식·함정
 
-- **스키마는 Flyway 소유**(`infra/.../db/migration/V*.sql`, 현재 V46) + `ddl-auto: validate` — 엔티티 변경엔 새 `V<n>__*.sql` 필수. **enum 값 추가 시 V1의 CHECK 제약 재생성도 필요**(V4가 선례). 장문 컬럼은 `text`(`@Lob` 금지 — Postgres에서 OID 참조가 됨).
+- **스키마는 Flyway 소유**(`infra/.../db/migration/V*.sql`, 현재 V47) + `ddl-auto: validate` — 엔티티 변경엔 새 `V<n>__*.sql` 필수. **enum 값 추가 시 V1의 CHECK 제약 재생성도 필요**(V4가 선례). 장문 컬럼은 `text`(`@Lob` 금지 — Postgres에서 OID 참조가 됨).
 - **동시성은 전부 원자적 조건부 UPDATE claim**으로 푼다: 발송 claim(PENDING→SENDING + stale 재클레임), 팬아웃 claim(`QUEUED→EXPANDING`), 예약 릴리스/취소(상호배제), A/B 승자 판정(`ab_winner IS NULL`), 완료 판정(`completeIfSending` — boolean 반환으로 claim 승자만 알림 발행), 테넌트 발송 토큰버킷(리필+차감 UPDATE 한 문장, **토큰 확인은 claim보다 먼저**). 새 동시성 문제도 같은 패턴을 따를 것.
 - **캠페인 등록 게이트 체인**(CampaignService.create): ①가입 이메일 인증 ②평판 정지(suspensionGuard) ③발신 정책(senderPolicy — `APP_SENDER_DOMAIN` 설정 시 발신 주소 제한, Reply-To 형식 검사) ④플랜 한도 ⑤워밍업(누적 200통 미만이면 캠페인당 50명) ⑥플랫폼 전체 일 발송 상한(`APP_PLATFORM_DAILY_SEND_CAP` — 전 테넌트 합산, 트랜잭셔널 발송에도 동일). 새 발송 게이트도 이 시점에 건다 — 발송 중 컷오프 금지.
 - **공개 경로는 `SecurityConfig` permitAll에 명시**: `/api/auth/**`, `/api/health`, `/api/unsubscribe/**`, `/api/track/**`, `/api/webhooks/**`, `/api/public/**`(X-Api-Key), `/api/plans`, `/uploads/**`. 나머지는 Bearer 필수, 실패는 401(403이면 프론트 재로그인이 안 뜸). nginx 가 `/api/auth/**`에 IP당 속도 제한을 별도로 건다(CF-Connecting-IP 기준).
 - **수신자의 구독 결정은 별도 기록으로 보존** — 전역은 `suppressions`, 리스트 단위는 `list_unsubscribes`. 멤버십은 운영자의 분류일 뿐이므로 **해지를 멤버십 삭제로 구현하지 말 것**(CSV 재가져오기가 뒤집는다).
 - **테넌트 격리 원칙(V16)**: 루트 엔티티만 `workspace_id`(자식은 부모 경유), by-id 접근은 소유 검증 후 **404**(403 금지). 공개 경로는 토큰→캠페인→워크스페이스 역해석. 콘솔 서비스는 `WorkspaceContext` 포트로 테넌트를 해석하고 **워커에서는 절대 호출 금지**(캠페인 행에서 역해석). 억제·연락처 유니크는 `(workspace_id, email)`.
-- **유일한 격리 예외 = 플랫폼 운영자 콘솔(V35)**: `users.platform_role`(워크스페이스 ADMIN 과 무관, `APP_PLATFORM_OPERATORS` 로 부트스트랩) → `PlatformOpsService` → `/api/ops/**` → 프론트 `/ops`. 이 서비스만 테넌트를 넘나들며, 모든 진입점이 `ctx.isPlatformOperator()`(403)를 보고 워크스페이스를 명시 인자로 받고 변경을 `platform_audit_log` 에 남긴다. **다른 컨트롤러·서비스에서 이 서비스를 호출하지 말 것** — 예외가 번지지 않게 하는 경계다.
+- **유일한 격리 예외 = 플랫폼 운영자 콘솔(V35)**: `users.platform_role`(워크스페이스 ADMIN 과 무관, `APP_PLATFORM_OPERATORS` 로 부트스트랩) → `PlatformOpsService` → `/api/ops/**` → 프론트 `/ops`. 이 서비스만 테넌트를 넘나들며, 모든 진입점이 `ctx.isPlatformOperator()`(403)를 보고 워크스페이스를 명시 인자로 받고 변경을 `platform_audit_log` 에 남긴다. **다른 컨트롤러·서비스에서 이 서비스를 호출하지 말 것** — 예외가 번지지 않게 하는 경계다. 토큰에는 세션을 연 수단(`LoginMethod` — PASSWORD/GOOGLE)이 담기고 감사 로그에 함께 남는다(V47). `APP_OPS_REQUIRE_GOOGLE_LOGIN=true` 면 구글 로그인 세션만 /ops 를 연다(기본 꺼짐).
 - **공유 DTO는 `mail-common`에 정의하고 `frontend/src/types.ts`에 미러링** — 한쪽만 고치면 안 된다.
 - **설정은 전부 `${ENV_VAR:개발기본값}`** — 로컬은 무설정 동작. 실제 `.env` 커밋 금지. 카탈로그: [.env.example](.env.example).
 - **에디터 상태는 htmlBody 안의 `<!--opblocks/optext:...-->` 마커**로 영속화 — 모델·직렬화기는 `frontend/src/outpace/blocks.ts`. 빌트인 원본은 `mail-core`의 `BuiltinTemplates`. 빌트인은 삭제 불가(숨기기만), `POST /api/templates/{id}/reset`으로 복원.

@@ -95,6 +95,50 @@ class PlatformOpsServiceTest {
         verifyNoInteractions(workspaces, campaigns, audit, notifications);
     }
 
+    @Test
+    void 구글_로그인_필수가_켜지면_비밀번호_세션은_운영자여도_403이다() {
+        service.setRequireGoogleLogin(true);
+        when(ctx.loginMethod()).thenReturn("PASSWORD");
+
+        assertThatThrownBy(() -> service.workspaces())
+                .isInstanceOf(ForbiddenException.class).hasMessageContaining("구글 로그인");
+        assertThatThrownBy(() -> service.suspend(WS, "스팸")).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.audit(10)).isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(workspaces, campaigns, audit, notifications);
+    }
+
+    @Test
+    void 구글_로그인_필수가_켜지면_수단_표기가_없는_옛_토큰도_403이다() {
+        service.setRequireGoogleLogin(true);
+        when(ctx.loginMethod()).thenReturn(null);
+
+        assertThatThrownBy(() -> service.workspaces()).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void 구글_로그인_세션은_통과하고_감사_로그에_로그인_수단이_남는다() {
+        service.setRequireGoogleLogin(true);
+        when(ctx.loginMethod()).thenReturn("GOOGLE");
+
+        service.suspend(WS, "스팸 신고");
+
+        ArgumentCaptor<PlatformAuditEntry> saved = ArgumentCaptor.forClass(PlatformAuditEntry.class);
+        verify(audit).save(saved.capture());
+        assertThat(saved.getValue().getLoginMethod()).isEqualTo("GOOGLE");
+    }
+
+    @Test
+    void 구글_로그인_필수가_꺼져_있으면_비밀번호_세션도_통과하되_수단은_기록된다() {
+        when(ctx.loginMethod()).thenReturn("PASSWORD");
+
+        service.suspend(WS, "스팸 신고");
+
+        ArgumentCaptor<PlatformAuditEntry> saved = ArgumentCaptor.forClass(PlatformAuditEntry.class);
+        verify(audit).save(saved.capture());
+        assertThat(saved.getValue().getLoginMethod()).isEqualTo("PASSWORD");
+    }
+
     // ── 정지 / 해제 ──────────────────────────────────────────────────────
 
     @Test

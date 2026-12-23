@@ -23,7 +23,8 @@ const TABS: { key: Tab; label: string }[] = [
 export default function Ops() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab) || "workspaces";
-  const [forbidden, setForbidden] = useState(false);
+  // 403 사유 — 서버 문구를 그대로 보여 준다(권한 없음 / 구글 로그인 필요)
+  const [forbidden, setForbidden] = useState<string | null>(null);
 
   function setTab(t: Tab) {
     const next = new URLSearchParams(params);
@@ -31,14 +32,19 @@ export default function Ops() {
     setParams(next, { replace: true });
   }
 
-  if (forbidden) {
+  if (forbidden !== null) {
+    const needsGoogle = forbidden.includes("구글 로그인");
     return (
       <div className="op-container-mid op-fade">
         <div className="op-card op-card-pad" style={{ textAlign: "center", padding: 48 }}>
           <h2 style={{ margin: "0 0 8px" }}>플랫폼 운영자 전용 화면이에요</h2>
-          <p style={{ color: "var(--op-muted)", margin: 0 }}>
-            이 계정에는 운영 권한이 없습니다. 서버의 <code>APP_PLATFORM_OPERATORS</code> 에 이메일을 추가하고 재기동하면 부여됩니다.
-          </p>
+          {needsGoogle ? (
+            <p style={{ color: "var(--op-muted)", margin: 0 }}>{forbidden}</p>
+          ) : (
+            <p style={{ color: "var(--op-muted)", margin: 0 }}>
+              이 계정에는 운영 권한이 없습니다. 서버의 <code>APP_PLATFORM_OPERATORS</code> 에 이메일을 추가하고 재기동하면 부여됩니다.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -57,25 +63,29 @@ export default function Ops() {
           <button key={t.key} className={`op-tab${tab === t.key ? " active" : ""}`} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
-      {tab === "workspaces" && <WorkspacesTab onForbidden={() => setForbidden(true)} />}
-      {tab === "campaigns" && <CampaignsTab onForbidden={() => setForbidden(true)} />}
-      {tab === "signals" && <SignalsTab onForbidden={() => setForbidden(true)} />}
-      {tab === "funnel" && <FunnelTab onForbidden={() => setForbidden(true)} />}
-      {tab === "waitlist" && <WaitlistTab onForbidden={() => setForbidden(true)} />}
-      {tab === "audit" && <AuditTab onForbidden={() => setForbidden(true)} />}
+      {tab === "workspaces" && <WorkspacesTab onForbidden={setForbidden} />}
+      {tab === "campaigns" && <CampaignsTab onForbidden={setForbidden} />}
+      {tab === "signals" && <SignalsTab onForbidden={setForbidden} />}
+      {tab === "funnel" && <FunnelTab onForbidden={setForbidden} />}
+      {tab === "waitlist" && <WaitlistTab onForbidden={setForbidden} />}
+      {tab === "audit" && <AuditTab onForbidden={setForbidden} />}
     </div>
   );
 }
 
 /* 공용: 목록 조회 훅 — 403 은 화면 전체를 안내로 바꾼다 */
-function useOpsFetch<T>(path: string, onForbidden: () => void, deps: unknown[] = []) {
+function useOpsFetch<T>(path: string, onForbidden: (reason: string) => void, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api(path);
-      if (res.status === 403) { onForbidden(); return; }
+      if (res.status === 403) {
+        const body = await res.json().catch(() => null);
+        onForbidden(typeof body?.error === "string" ? body.error : "");
+        return;
+      }
       if (res.ok) setData(await res.json());
     } catch { /* 일시 오류 — 다음 새로고침 */ }
     setLoading(false);
@@ -87,7 +97,7 @@ function useOpsFetch<T>(path: string, onForbidden: () => void, deps: unknown[] =
 
 const WS_COLS = "minmax(160px, 1.6fr) 90px minmax(150px, 1.4fr) 120px 110px 100px 90px";
 
-function WorkspacesTab({ onForbidden }: { onForbidden: () => void }) {
+function WorkspacesTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const nav = useNavigate();
   const { data, loading } = useOpsFetch<OpsWorkspaceRow[]>("/api/ops/workspaces", onForbidden);
   const [q, setQ] = useState("");
@@ -159,7 +169,7 @@ function WorkspacesTab({ onForbidden }: { onForbidden: () => void }) {
   );
 }
 
-function CampaignsTab({ onForbidden }: { onForbidden: () => void }) {
+function CampaignsTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<CampaignStatus | "">("");
@@ -206,7 +216,7 @@ function CampaignsTab({ onForbidden }: { onForbidden: () => void }) {
   );
 }
 
-function SignalsTab({ onForbidden }: { onForbidden: () => void }) {
+function SignalsTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const nav = useNavigate();
   const { data, loading, reload } = useOpsFetch<OpsSignalsView>("/api/ops/signals", onForbidden);
   const [aborting, setAborting] = useState<OpsCampaignRow | null>(null);
@@ -283,7 +293,7 @@ const FUNNEL_STEPS: { key: keyof Omit<OpsFunnelWeek, "weekStart">; label: string
 ];
 const FUNNEL_COLS = "120px repeat(7, minmax(70px, 1fr))";
 
-function FunnelTab({ onForbidden }: { onForbidden: () => void }) {
+function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsFunnelView>("/api/ops/funnel", onForbidden);
   // 단계 수 + 가입 대비 비율(가입 열은 수만)
   const cell = (w: OpsFunnelWeek, key: keyof Omit<OpsFunnelWeek, "weekStart">) => (
@@ -335,7 +345,7 @@ function FunnelTab({ onForbidden }: { onForbidden: () => void }) {
 }
 
 /* 가입 대기 — 정원 마감 중 남긴 이메일. 정원을 올린 뒤 이 명단으로 직접 안내한다(자동 발송 없음). */
-function WaitlistTab({ onForbidden }: { onForbidden: () => void }) {
+function WaitlistTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsWaitlistEntry[]>("/api/ops/waitlist", onForbidden);
   const cols = "60px minmax(200px, 1fr) 160px";
   return (
@@ -361,7 +371,7 @@ function WaitlistTab({ onForbidden }: { onForbidden: () => void }) {
 
 const AUDIT_COLS = "130px 120px minmax(150px, 1fr) 110px minmax(220px, 2fr)";
 
-function AuditTab({ onForbidden }: { onForbidden: () => void }) {
+function AuditTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const nav = useNavigate();
   const { data, loading } = useOpsFetch<OpsAuditEntry[]>("/api/ops/audit?limit=200", onForbidden);
   return (
@@ -374,7 +384,10 @@ function AuditTab({ onForbidden }: { onForbidden: () => void }) {
         <div key={a.id} className="op-trow" style={{ gridTemplateColumns: AUDIT_COLS }}>
           <span className="faint">{fmtDateTime(a.createdAt)}</span>
           <span><span className={`op-minibadge ${a.action === "UNSUSPEND" ? "green" : a.action === "CHANGE_PLAN" ? "blue" : "red"}`}>{ACTION_LABEL[a.action] ?? a.action}</span></span>
-          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.actorEmail}</span>
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {a.actorEmail}
+            {a.loginMethod && <span className="faint" style={{ display: "block", fontSize: 12 }}>{a.loginMethod === "GOOGLE" ? "구글 로그인" : "비밀번호 로그인"}</span>}
+          </span>
           <span>
             {a.workspaceId != null && <button className="op-linkbtn" style={{ fontSize: 13 }} onClick={() => nav(`/ops/workspaces/${a.workspaceId}`)}>ws #{a.workspaceId}</button>}
             {a.campaignId != null && <span className="faint" style={{ display: "block" }}>캠페인 #{a.campaignId}</span>}

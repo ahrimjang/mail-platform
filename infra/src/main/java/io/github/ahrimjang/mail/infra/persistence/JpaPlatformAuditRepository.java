@@ -19,7 +19,8 @@ public class JpaPlatformAuditRepository implements PlatformAuditRepository {
 
     @Override
     public PlatformAuditEntry save(PlatformAuditEntry e) {
-        PlatformAuditEntity saved = jpa.save(new PlatformAuditEntity(e.getId(), e.getActorEmail(), e.getAction(),
+        PlatformAuditEntity saved = jpa.save(new PlatformAuditEntity(e.getId(), e.getActorEmail(),
+                e.getLoginMethod(), e.getAction(),
                 e.getWorkspaceId(), e.getCampaignId(), e.getDetail(), e.getCreatedAt()));
         e.setId(saved.getId());
         return e;
@@ -34,6 +35,7 @@ public class JpaPlatformAuditRepository implements PlatformAuditRepository {
         PlatformAuditEntry d = new PlatformAuditEntry();
         d.setId(e.getId());
         d.setActorEmail(e.getActorEmail());
+        d.setLoginMethod(e.getLoginMethod());
         d.setAction(e.getAction());
         d.setWorkspaceId(e.getWorkspaceId());
         d.setCampaignId(e.getCampaignId());

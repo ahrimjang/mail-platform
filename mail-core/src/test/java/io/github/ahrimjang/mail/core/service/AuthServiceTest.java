@@ -84,7 +84,7 @@ class AuthServiceTest {
         when(users.existsByEmail("new@x.com")).thenReturn(false);
         when(hasher.hash("raw-pw")).thenReturn("hashed-pw");
         when(users.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(any(User.class))).thenReturn("jwt-token");
+        when(tokens.issue(any(User.class), any())).thenReturn("jwt-token");
 
         AuthResponse response = service.signup(new SignupRequest("new@x.com", "raw-pw", "New User", null));
 
@@ -103,7 +103,7 @@ class AuthServiceTest {
         when(users.existsByEmail("new@x.com")).thenReturn(false);
         when(hasher.hash("raw-pw")).thenReturn("hashed-pw");
         when(users.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(any(User.class))).thenReturn("jwt-token");
+        when(tokens.issue(any(User.class), any())).thenReturn("jwt-token");
 
         AuthResponse response = service.signup(new SignupRequest("  New@X.com ", "raw-pw", "New User", null));
 
@@ -120,7 +120,7 @@ class AuthServiceTest {
         User user = User.register("me@x.com", "stored-hash", "Me");
         when(users.findByEmail("me@x.com")).thenReturn(Optional.of(user));
         when(hasher.matches("raw-pw", "stored-hash")).thenReturn(true);
-        when(tokens.issue(user)).thenReturn("jwt-token");
+        when(tokens.issue(user, "PASSWORD")).thenReturn("jwt-token");
 
         AuthResponse response = service.login(new LoginRequest(" Me@X.com ", "raw-pw"), IP);
 
@@ -171,7 +171,7 @@ class AuthServiceTest {
         User user = User.register("me@x.com", "stored-hash", "Me");
         when(users.findByEmail("me@x.com")).thenReturn(Optional.of(user));
         when(hasher.matches("raw-pw", "stored-hash")).thenReturn(true);
-        when(tokens.issue(user)).thenReturn("jwt-token");
+        when(tokens.issue(user, "PASSWORD")).thenReturn("jwt-token");
 
         AuthResponse response = service.login(new LoginRequest("me@x.com", "raw-pw"), IP);
 
@@ -186,7 +186,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> service.login(new LoginRequest("me@x.com", "wrong-pw"), IP))
                 .isInstanceOf(IllegalArgumentException.class);
-        verify(tokens, never()).issue(any());
+        verify(tokens, never()).issue(any(), any());
     }
 
     @Test
@@ -195,7 +195,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> service.login(new LoginRequest("ghost@x.com", "pw"), IP))
                 .isInstanceOf(IllegalArgumentException.class);
-        verify(tokens, never()).issue(any());
+        verify(tokens, never()).issue(any(), any());
     }
 
     @Test
@@ -222,7 +222,7 @@ class AuthServiceTest {
         when(users.findByEmail("me@x.com")).thenReturn(Optional.of(user));
         when(hasher.matches("wrong", "stored-hash")).thenReturn(false);
         when(hasher.matches("right", "stored-hash")).thenReturn(true);
-        when(tokens.issue(user)).thenReturn("jwt");
+        when(tokens.issue(user, "PASSWORD")).thenReturn("jwt");
 
         for (int i = 0; i < 4; i++) {
             assertThatThrownBy(() -> service.login(new LoginRequest("me@x.com", "wrong"), IP))
@@ -258,7 +258,7 @@ class AuthServiceTest {
         when(workspaces.count()).thenReturn(9L);   // 아직 자리 있음
         when(hasher.hash("password1")).thenReturn("h");
         when(users.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(any())).thenReturn("jwt");
+        when(tokens.issue(any(), any())).thenReturn("jwt");
 
         capped.signup(new io.github.ahrimjang.mail.common.SignupRequest("ok@x.com", "password1", "막차", null));
 
@@ -287,7 +287,7 @@ class AuthServiceTest {
         when(google.verify("id-token")).thenReturn(gid("new@gmail.com", true));
         when(users.findByEmail("new@gmail.com")).thenReturn(Optional.empty());
         when(users.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(any(User.class))).thenReturn("jwt");
+        when(tokens.issue(any(User.class), any())).thenReturn("jwt");
 
         var response = service.loginWithGoogle("id-token");
 
@@ -309,7 +309,7 @@ class AuthServiceTest {
         when(google.verify("id-token")).thenReturn(gid("me@x.com", true));
         when(users.findByEmail("me@x.com")).thenReturn(Optional.of(existing));
         when(users.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(tokens.issue(existing)).thenReturn("jwt");
+        when(tokens.issue(existing, "GOOGLE")).thenReturn("jwt");
 
         var response = service.loginWithGoogle("id-token");
 
@@ -338,7 +338,7 @@ class AuthServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         verify(users, never()).findByEmail(any());   // 조회조차 하지 않는다
         verify(users, never()).save(any());
-        verify(tokens, never()).issue(any());
+        verify(tokens, never()).issue(any(), any());
     }
 
     @Test
