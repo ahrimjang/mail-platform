@@ -40,8 +40,12 @@ class AdvertisingServiceTest {
         service = new AdvertisingService(settings, new TrackingRewriter(null), ctx);
     }
 
-    private void stored(boolean adDefault, String name, String contact) {
-        when(settings.find(WS)).thenReturn(Optional.of(new Settings(adDefault, name, contact)));
+    private void stored(boolean adDefault, String name, String email, String phone, String address) {
+        when(settings.find(WS)).thenReturn(Optional.of(new Settings(adDefault, name, email, phone, address)));
+    }
+
+    private void storedComplete(String name) {
+        stored(true, name, "hello@acme.example", "02-000-0000", "서울시 ○○구 ○○로 12");
     }
 
     @Test
@@ -62,18 +66,19 @@ class AdvertisingServiceTest {
 
     @Test
     void senderInfo_isInsertedBeforeTheClosingBodyTag_andEscaped() {
-        stored(true, "Acme <주>", "02-000-0000 · 서울시");
+        storedComplete("Acme <주>");
 
         String html = service.appendSenderInfo("<html><body><p>본문</p></body></html>");
 
-        assertThat(html).contains("전송자: Acme &lt;주&gt; · 연락처: 02-000-0000 · 서울시");
+        // 명칭 · 주소 · 전화번호 · 전자우편주소 — 네 항목이 모두 들어간다
+        assertThat(html).contains("전송자: Acme &lt;주&gt; · 서울시 ○○구 ○○로 12 · 02-000-0000 · hello@acme.example");
         assertThat(html.indexOf("전송자:")).isLessThan(html.indexOf("</body>"));
         assertThat(html.indexOf("전송자:")).isGreaterThan(html.indexOf("<p>본문</p>"));
     }
 
     @Test
     void whenTheRequestDoesNotSay_theWorkspaceDefaultDecides() {
-        stored(true, "Acme", "02-000-0000");
+        storedComplete("Acme");
         assertThat(service.resolve(null)).isTrue();
         assertThat(service.resolve(false)).isFalse();   // 캠페인별 선택이 기본값을 이긴다
     }
@@ -87,21 +92,26 @@ class AdvertisingServiceTest {
     }
 
     @Test
-    void anAdvertisingMail_needsBothSenderNameAndContact() {
-        stored(true, "Acme", null);
+    void anAdvertisingMail_needsAllFourSenderDetails() {
+        // 예전 한 칸짜리 연락처에서 옮겨 온 상태 — 명칭과 주소만 있다
+        stored(true, "Acme", null, null, "02-000-0000 · 서울시");
         assertThatThrownBy(() -> service.assertSenderInfoPresent())
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("전송자");
+                .hasMessageContaining("전자우편주소");
 
-        stored(true, "Acme", "02-000-0000");
+        stored(true, "Acme", "hello@acme.example", "02-000-0000", null);
+        assertThatThrownBy(() -> service.assertSenderInfoPresent()).isInstanceOf(IllegalStateException.class);
+
+        storedComplete("Acme");
         assertThatCode(() -> service.assertSenderInfoPresent()).doesNotThrowAnyException();
+        assertThat(service.current().senderInfoComplete()).isTrue();
     }
 
     @Test
     void onlyAdminsCanChangeTheSettings() {
         when(ctx.isAdmin()).thenReturn(false);
 
-        assertThatThrownBy(() -> service.update(new AdSettingsView(true, "Acme", "02-000-0000")))
+        assertThatThrownBy(() -> service.update(new AdSettingsView(true, "Acme", null, "02-000-0000", null, false)))
                 .isInstanceOf(ForbiddenException.class);
         verify(settings, never()).save(any(), any());
     }
@@ -111,8 +121,17 @@ class AdvertisingServiceTest {
         when(ctx.isAdmin()).thenReturn(true);
         when(settings.find(WS)).thenReturn(Optional.empty());
 
-        service.update(new AdSettingsView(true, "  Acme  ", "   "));
+        service.update(new AdSettingsView(true, "  Acme  ", " hello@acme.example ", "   ", null, true));
 
-        verify(settings).save(WS, new Settings(true, "Acme", null));
+        verify(settings).save(WS, new Settings(true, "Acme", "hello@acme.example", null, null));
+    }
+
+    @Test
+    void aMalformedSenderEmail_isRejected() {
+        when(ctx.isAdmin()).thenReturn(true);
+
+        assertThatThrownBy(() -> service.update(new AdSettingsView(true, "Acme", "not-an-email", null, null, false)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(settings, never()).save(any(), any());
     }
 }

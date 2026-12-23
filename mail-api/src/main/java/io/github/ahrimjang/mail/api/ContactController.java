@@ -72,6 +72,7 @@ public class ContactController {
                                 @RequestParam(defaultValue = "all") String subscribed,
                                 @RequestParam(required = false) Integer minOpenPercent,
                                 @RequestParam(required = false) Integer minClickPercent,
+                                @RequestParam(defaultValue = "all") String consent,
                                 @RequestParam(defaultValue = "0") int offset,
                                 @RequestParam(defaultValue = "25") int limit) {
         Boolean subscribedFilter = switch (subscribed) {
@@ -80,7 +81,18 @@ public class ContactController {
             default -> null;
         };
         return contacts.page(q.isBlank() ? null : q.trim(), listId, subscribedFilter,
-                minOpenPercent, minClickPercent, offset, limit);
+                minOpenPercent, minClickPercent, "renewal".equals(consent), offset, limit);
+    }
+
+    /** 수신 동의 재확인 대상 CSV — 엑셀이 한글을 바로 읽도록 UTF-8 BOM 을 붙인다. */
+    @GetMapping(value = "/consent-renewal.csv", produces = "text/csv;charset=UTF-8")
+    public org.springframework.http.ResponseEntity<byte[]> consentRenewalCsv() {
+        byte[] body = ("\uFEFF" + contacts.exportConsentRenewalCsv())
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"consent-renewal.csv\"")
+                .header("Cache-Control", "no-store")
+                .body(body);
     }
 
     @PostMapping

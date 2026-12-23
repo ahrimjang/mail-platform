@@ -24,12 +24,14 @@ public interface ContactRepository {
      * One page of a workspace's contacts, filtered in the database: {@code q}
      * matches email/name (null = all), {@code listId} keeps members of that
      * list, {@code suppressed} keeps (true) or drops (false) suppressed
-     * addresses (null = both). Ordered by id.
+     * addresses (null = both). {@code consentedBefore} 가 있으면 수신 동의일이 그 시각보다
+     * 앞선 연락처만 남긴다(동의 기록이 없는 행은 빠진다, null = 조건 없음). Ordered by id.
      */
-    List<Contact> search(Long workspaceId, String q, Long listId, Boolean suppressed, int offset, int limit);
+    List<Contact> search(Long workspaceId, String q, Long listId, Boolean suppressed,
+                         java.time.Instant consentedBefore, int offset, int limit);
 
     /** Row count the same search would produce without paging. */
-    long countSearch(Long workspaceId, String q, Long listId, Boolean suppressed);
+    long countSearch(Long workspaceId, String q, Long listId, Boolean suppressed, java.time.Instant consentedBefore);
 
     /** Total number of contacts (dashboard audience size). */
     long countByWorkspace(Long workspaceId);

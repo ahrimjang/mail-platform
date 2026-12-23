@@ -9,14 +9,18 @@ public interface AdSettingsRepository {
 
     void save(Long workspaceId, Settings settings);
 
-    record Settings(boolean adDefault, String senderName, String senderContact) {
+    record Settings(boolean adDefault, String senderName, String senderEmail, String senderPhone,
+                    String senderAddress) {
 
-        public static final Settings NONE = new Settings(false, null, null);
+        public static final Settings NONE = new Settings(false, null, null, null, null);
 
-        /** 전송자 명칭과 연락처가 둘 다 있는가 — 광고 메일을 보내려면 필요하다. */
+        /** 전송자 명칭·전자우편주소·전화번호·주소가 모두 있는가 — 광고 메일을 보내려면 넷 다 필요하다. */
         public boolean hasSenderInfo() {
-            return senderName != null && !senderName.isBlank()
-                    && senderContact != null && !senderContact.isBlank();
+            return present(senderName) && present(senderEmail) && present(senderPhone) && present(senderAddress);
+        }
+
+        private static boolean present(String s) {
+            return s != null && !s.isBlank();
         }
     }
 }

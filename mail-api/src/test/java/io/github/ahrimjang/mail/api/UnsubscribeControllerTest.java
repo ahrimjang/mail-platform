@@ -18,7 +18,7 @@ class UnsubscribeControllerTest {
     @Test
     void malformedToken_isNeverReflected_andTouchesNoService() {
         SuppressionService suppressions = mock(SuppressionService.class);
-        UnsubscribeController controller = new UnsubscribeController(suppressions);
+        UnsubscribeController controller = new UnsubscribeController(suppressions, org.mockito.Mockito.mock(io.github.ahrimjang.mail.core.service.UnsubscribeReceiptService.class));
 
         String payload = "\" onfocus=alert(1) autofocus x=\"";
         String choose = controller.choose(payload);
@@ -38,7 +38,7 @@ class UnsubscribeControllerTest {
     @Test
     void validUuidToken_reachesTheService() {
         SuppressionService suppressions = mock(SuppressionService.class);
-        UnsubscribeController controller = new UnsubscribeController(suppressions);
+        UnsubscribeController controller = new UnsubscribeController(suppressions, org.mockito.Mockito.mock(io.github.ahrimjang.mail.core.service.UnsubscribeReceiptService.class));
 
         controller.choose("123e4567-e89b-12d3-a456-426614174000");
 

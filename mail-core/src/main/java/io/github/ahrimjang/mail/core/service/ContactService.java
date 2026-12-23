@@ -87,7 +87,30 @@ public class ContactService {
     public ContactPageView page(String q, Long listId, Boolean subscribed,
                                 Integer minOpenPercent, Integer minClickPercent,
                                 int offset, int limit) {
+        return page(q, listId, subscribed, minOpenPercent, minClickPercent, false, offset, limit);
+    }
+
+    /** 광고성 정보 수신 동의는 받은 날부터 2년마다 다시 확인해야 한다. */
+    static final int CONSENT_VALID_YEARS = 2;
+    /** 2년이 되기 이만큼 전부터 "곧 확인이 필요한" 연락처로 본다. */
+    static final int CONSENT_RENEWAL_NOTICE_DAYS = 60;
+    private static final int CONSENT_EXPORT_LIMIT = 50_000;
+    private static final java.time.ZoneId KST = java.time.ZoneId.of("Asia/Seoul");
+
+    /** 이 시각보다 앞서 동의한 연락처는 2년이 지났거나 60일 안에 2년이 된다. */
+    static java.time.Instant consentRenewalCutoff(java.time.Instant now) {
+        return now.atZone(KST).minusYears(CONSENT_VALID_YEARS).plusDays(CONSENT_RENEWAL_NOTICE_DAYS).toInstant();
+    }
+
+    /**
+     * {@code consentRenewalDue} 가 참이면 수신 동의일부터 2년이 지났거나 곧 되는 연락처만 남긴다
+     * (동의 기록이 없는 연락처는 날짜를 알 수 없어 빠진다).
+     */
+    public ContactPageView page(String q, Long listId, Boolean subscribed,
+                                Integer minOpenPercent, Integer minClickPercent,
+                                boolean consentRenewalDue, int offset, int limit) {
         Long workspaceId = ctx.currentWorkspaceId();
+        java.time.Instant consentedBefore = consentRenewalDue ? consentRenewalCutoff(java.time.Instant.now()) : null;
         int safeLimit = Math.max(1, Math.min(100, limit));
         int safeOffset = Math.max(0, offset);
         // The search treats "suppressed only" as subscribed=false and vice versa.
@@ -98,8 +121,8 @@ public class ContactService {
         boolean engaged = (minOpenPercent != null && minOpenPercent > 0)
                 || (minClickPercent != null && minClickPercent > 0);
         if (!engaged) {
-            pageRows = contacts.search(workspaceId, q, listId, suppressedFilter, safeOffset, safeLimit);
-            total = contacts.countSearch(workspaceId, q, listId, suppressedFilter);
+            pageRows = contacts.search(workspaceId, q, listId, suppressedFilter, consentedBefore, safeOffset, safeLimit);
+            total = contacts.countSearch(workspaceId, q, listId, suppressedFilter, consentedBefore);
         } else {
             // Engagement mode: rates come from aggregates, so the ranked match is
             // computed first and the remaining filters narrow it in memory.
@@ -127,11 +150,50 @@ public class ContactService {
                         .filter(c -> suppressedEmails.contains(c.getEmail()) == keepSuppressed)
                         .toList();
             }
+            if (consentedBefore != null) {
+                matched = matched.stream()
+                        .filter(c -> c.getConsentedAt() != null && c.getConsentedAt().isBefore(consentedBefore))
+                        .toList();
+            }
             total = matched.size();
             pageRows = matched.stream().skip(safeOffset).limit(safeLimit).toList();
         }
 
         return new ContactPageView(enrich(workspaceId, pageRows), total);
+    }
+
+    /**
+     * 수신 동의 재확인 대상 CSV — 동의일부터 2년이 지났거나 60일 안에 2년이 되는 연락처.
+     * 재확인 메일을 보내지는 않는다(받는 사람에게 메일이 나가는 일은 발송자가 정한다).
+     */
+    public String exportConsentRenewalCsv() {
+        Long workspaceId = ctx.currentWorkspaceId();
+        java.time.Instant now = java.time.Instant.now();
+        StringBuilder csv = new StringBuilder("이메일,성,이름,동의 경로,동의일,2년이 되는 날,상태\n");
+        for (Contact c : contacts.search(workspaceId, null, null, null, consentRenewalCutoff(now), 0, CONSENT_EXPORT_LIMIT)) {
+            java.time.ZonedDateTime consented = c.getConsentedAt().atZone(KST);
+            java.time.ZonedDateTime due = consented.plusYears(CONSENT_VALID_YEARS);
+            csv.append(csvCell(c.getEmail())).append(',')
+                    .append(csvCell(c.getLastName())).append(',')
+                    .append(csvCell(c.getFirstName())).append(',')
+                    .append(csvCell(c.getConsentSource())).append(',')
+                    .append(csvCell(consented.toLocalDate())).append(',')
+                    .append(csvCell(due.toLocalDate())).append(',')
+                    .append(csvCell(due.toInstant().isAfter(now) ? "곧 2년" : "2년 경과")).append('\n');
+        }
+        return csv.toString();
+    }
+
+    /** CSV 한 칸 — 따옴표로 감싸고, 스프레드시트가 수식으로 읽지 않게 위험한 첫 글자를 막는다. */
+    private static String csvCell(Object value) {
+        if (value == null) {
+            return "";
+        }
+        String text = value.toString();
+        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        return '"' + text.replace("\"", "\"\"") + '"';
     }
 
     /** Three batch lookups turn a page of contacts into ready-to-render rows. */

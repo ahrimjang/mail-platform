@@ -1,6 +1,7 @@
 package io.github.ahrimjang.mail.api;
 
 import io.github.ahrimjang.mail.core.service.SuppressionService;
+import io.github.ahrimjang.mail.core.service.UnsubscribeReceiptService;
 import io.github.ahrimjang.mail.core.service.SuppressionService.UnsubscribeContext;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +25,11 @@ public class UnsubscribeController {
     private static final java.util.regex.Pattern TOKEN = java.util.regex.Pattern.compile("^[0-9a-fA-F-]{36}$");
 
     private final SuppressionService suppressions;
+    private final UnsubscribeReceiptService receipts;
 
-    public UnsubscribeController(SuppressionService suppressions) {
+    public UnsubscribeController(SuppressionService suppressions, UnsubscribeReceiptService receipts) {
         this.suppressions = suppressions;
+        this.receipts = receipts;
     }
 
     /** Choice page — nothing is unsubscribed until one of the POSTs below. */
@@ -84,7 +87,11 @@ public class UnsubscribeController {
         }
         return suppressions.unsubscribeFromList(token)
                 .map(c -> page("리스트 구독 해지 완료",
-                        "<p>‘" + escape(c.listName()) + "’ 리스트에서 해지되었습니다.<br>다른 메일은 계속 받습니다.</p>"))
+                        "<p>" + receipts.forListOptOut(token)
+                                .map(r -> escape(r.senderName()) + "의 ‘" + escape(c.listName()) + "’ 리스트 메일 수신거부가 "
+                                        + koreanDate(r.date()) + "에 처리되었습니다.")
+                                .orElse("‘" + escape(c.listName()) + "’ 리스트에서 해지되었습니다.")
+                                + "<br>앞으로 이 리스트의 메일은 보내지 않습니다. 다른 메일은 계속 받습니다.</p>"))
                 .orElseGet(() -> page("처리할 수 없습니다",
                         "<p>이 메일은 리스트 단위로 해지할 수 없습니다. 아래에서 전체 수신거부를 이용해 주세요.</p>"
                                 + form(token, "all", "모든 메일 수신거부", null)));
@@ -97,7 +104,15 @@ public class UnsubscribeController {
             return page("잘못된 링크", "<p>유효하지 않은 수신거부 링크입니다.</p>");
         }
         suppressions.suppressByUnsubToken(token);
-        return page("수신거부 완료", "<p>더 이상 이 메일을 받지 않습니다.</p>");
+        // 처리 결과 통지 — 전송자 명칭, 수신거부 의사를 표시한 날짜, 처리 결과. 다른 문구는 넣지 않는다.
+        return page("수신거부 완료", receipts.forGlobalOptOut(token)
+                .map(r -> "<p>" + escape(r.senderName()) + "의 메일 수신거부가 " + koreanDate(r.date())
+                        + "에 처리되었습니다.<br>앞으로 이 주소로는 메일을 보내지 않습니다.</p>")
+                .orElse("<p>더 이상 이 메일을 받지 않습니다.</p>"));
+    }
+
+    private static String koreanDate(java.time.LocalDate d) {
+        return d.getYear() + "년 " + d.getMonthValue() + "월 " + d.getDayOfMonth() + "일";
     }
 
     private static String form(String token, String action, String label, String help) {

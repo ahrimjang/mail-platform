@@ -107,7 +107,9 @@ export default function WorkspaceSettings() {
   // 광고성 메일 표기 설정
   const [adDefault, setAdDefault] = useState(false);
   const [adSenderName, setAdSenderName] = useState("");
-  const [adSenderContact, setAdSenderContact] = useState("");
+  const [adSenderEmail, setAdSenderEmail] = useState("");
+  const [adSenderPhone, setAdSenderPhone] = useState("");
+  const [adSenderAddress, setAdSenderAddress] = useState("");
   const [adSaving, setAdSaving] = useState(false);
   const [adSavedAt, setAdSavedAt] = useState<number | null>(null);
 
@@ -118,7 +120,9 @@ export default function WorkspaceSettings() {
         if (!d) return;
         setAdDefault(d.adDefault);
         setAdSenderName(d.senderName ?? "");
-        setAdSenderContact(d.senderContact ?? "");
+        setAdSenderEmail(d.senderEmail ?? "");
+        setAdSenderPhone(d.senderPhone ?? "");
+        setAdSenderAddress(d.senderAddress ?? "");
       })
       .catch(() => {});
   }, []);
@@ -130,7 +134,10 @@ export default function WorkspaceSettings() {
       const body: AdSettingsView = {
         adDefault,
         senderName: adSenderName.trim() || null,
-        senderContact: adSenderContact.trim() || null,
+        senderEmail: adSenderEmail.trim() || null,
+        senderPhone: adSenderPhone.trim() || null,
+        senderAddress: adSenderAddress.trim() || null,
+        senderInfoComplete: false, // 응답 전용 — 서버가 계산한다
       };
       const res = await api("/api/workspace/ad-settings", { method: "PUT", body: JSON.stringify(body) });
       if (res.ok) setAdSavedAt(Date.now());
@@ -601,22 +608,39 @@ export default function WorkspaceSettings() {
       <div className="op-form-card">
         <h3 className="op-sect-title">광고성 메일 표기</h3>
         <p style={{ margin: "0 0 14px", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.7 }}>
-          상품·서비스 홍보 메일은 제목에 (광고)를 표시하고 전송자의 명칭·연락처를 밝혀야 합니다(정보통신망법 제50조).
+          상품·서비스 홍보 메일은 제목 맨 앞에 (광고)를 표시하고 본문에 전송자의 명칭·전자우편주소·전화번호·주소를
+          모두 밝혀야 합니다(정보통신망법 제50조). 넷 중 하나라도 비어 있으면 광고성 캠페인은 등록되지 않습니다.
           캠페인을 광고성으로 지정하면 제목 앞에 <b>(광고)</b>가 붙고, 아래 정보가 본문 끝에 들어갑니다.
           수신거부 안내는 모든 메일에 자동으로 들어갑니다. 무엇이 광고성 정보인지의 판단과 수신 동의는 발송하는 쪽의 책임입니다.
         </p>
-        <div className="op-grid2">
+        <div className="op-grid2" style={{ rowGap: 14 }}>
           <label className="op-field" style={{ marginBottom: 0 }}>
             <span className="op-flabel">전송자 명칭</span>
             <input className="op-input" value={adSenderName} maxLength={200}
                    onChange={(e) => setAdSenderName(e.target.value)} placeholder="회사·단체 이름" />
           </label>
           <label className="op-field" style={{ marginBottom: 0 }}>
-            <span className="op-flabel">전송자 연락처</span>
-            <input className="op-input" value={adSenderContact} maxLength={300}
-                   onChange={(e) => setAdSenderContact(e.target.value)} placeholder="전화번호 · 주소 등" />
+            <span className="op-flabel">전자우편주소</span>
+            <input className="op-input" type="email" value={adSenderEmail} maxLength={254}
+                   onChange={(e) => setAdSenderEmail(e.target.value)} placeholder="hello@example.com" />
+          </label>
+          <label className="op-field" style={{ marginBottom: 0 }}>
+            <span className="op-flabel">전화번호</span>
+            <input className="op-input" value={adSenderPhone} maxLength={50}
+                   onChange={(e) => setAdSenderPhone(e.target.value)} placeholder="02-000-0000" />
+          </label>
+          <label className="op-field" style={{ marginBottom: 0 }}>
+            <span className="op-flabel">주소</span>
+            <input className="op-input" value={adSenderAddress} maxLength={300}
+                   onChange={(e) => setAdSenderAddress(e.target.value)} placeholder="서울특별시 ○○구 ○○로 12" />
           </label>
         </div>
+        {adSenderAddress.trim() !== "" && (adSenderEmail.trim() === "" || adSenderPhone.trim() === "") && (
+          <p style={{ margin: "10px 0 0", fontSize: 12.5, color: "#92400e", lineHeight: 1.6 }}>
+            전송자 정보를 항목별로 받도록 바뀌었어요. 예전에 한 칸에 적어 둔 연락처는 주소 칸으로 옮겨 두었으니,
+            전자우편주소·전화번호·주소로 나누어 다시 확인해 주세요.
+          </p>
+        )}
         <label style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 14, fontSize: 13.5, cursor: "pointer" }}>
           <input type="checkbox" checked={adDefault} onChange={(e) => setAdDefault(e.target.checked)} />
           새 캠페인은 기본으로 광고성 정보로 지정 (캠페인마다 바꿀 수 있어요)

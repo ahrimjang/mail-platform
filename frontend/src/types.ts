@@ -329,7 +329,10 @@ export interface PlanChangeResult {
 export interface AdSettingsView {
   adDefault: boolean;            // 새 캠페인에서 "광고성 정보"를 기본 선택
   senderName: string | null;     // 광고 메일 본문에 표시할 전송자 명칭
-  senderContact: string | null;  // 전송자 연락처
+  senderEmail: string | null;    // 전송자 전자우편주소
+  senderPhone: string | null;    // 전송자 전화번호
+  senderAddress: string | null;  // 전송자 주소
+  senderInfoComplete: boolean;   // 네 항목이 모두 채워졌는가(응답 전용)
 }
 
 // 정기결제 상태 (mail-common BillingStatusView 미러) — 콘솔 상단 배너의 재료

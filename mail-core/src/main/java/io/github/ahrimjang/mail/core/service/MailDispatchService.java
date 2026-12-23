@@ -220,8 +220,11 @@ public class MailDispatchService {
     }
 
     private String unsubscribeFooter(String token) {
-        return "<hr><p style=\"font-size:12px;color:#888\">더 이상 받지 않으려면 "
-                + "<a href=\"" + unsubscribeUrl(token) + "\">수신거부</a></p>";
+        // 안내문과 방법을 한글과 영문으로 함께 적는다(광고성 여부와 무관하게 모든 메일에 같은 문구)
+        String url = unsubscribeUrl(token);
+        return "<hr><p style=\"font-size:12px;line-height:1.7;color:#888\">"
+                + "메일 수신을 원하지 않으시면 <a href=\"" + url + "\">수신거부</a>를 눌러 주세요.<br>"
+                + "If you do not wish to receive this email, click <a href=\"" + url + "\">Unsubscribe</a>.</p>";
     }
 
     private void markSending(Campaign campaign) {

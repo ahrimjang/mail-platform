@@ -57,15 +57,19 @@ public class JpaContactRepository implements ContactRepository {
     }
 
     @Override
-    public List<Contact> search(Long workspaceId, String q, Long listId, Boolean suppressed, int offset, int limit) {
+    public List<Contact> search(Long workspaceId, String q, Long listId, Boolean suppressed,
+                                java.time.Instant consentedBefore, int offset, int limit) {
         return jpa.search(workspaceId, q == null ? "" : q, listId, suppressed,
+                        consentedBefore != null, consentedBefore != null ? consentedBefore : java.time.Instant.EPOCH,
                         org.springframework.data.domain.PageRequest.of(offset / Math.max(1, limit), limit))
                 .stream().map(this::toDomain).toList();
     }
 
     @Override
-    public long countSearch(Long workspaceId, String q, Long listId, Boolean suppressed) {
-        return jpa.countSearch(workspaceId, q == null ? "" : q, listId, suppressed);
+    public long countSearch(Long workspaceId, String q, Long listId, Boolean suppressed,
+                            java.time.Instant consentedBefore) {
+        return jpa.countSearch(workspaceId, q == null ? "" : q, listId, suppressed,
+                consentedBefore != null, consentedBefore != null ? consentedBefore : java.time.Instant.EPOCH);
     }
 
     @Override

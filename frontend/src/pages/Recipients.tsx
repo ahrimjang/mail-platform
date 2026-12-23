@@ -706,6 +706,7 @@ export default function Recipients() {
   const [listFilter, setListFilter] = useState<string>("all"); // "all" | list id
   const [subFilter, setSubFilter] = useState<"all" | "active" | "suppressed">("all");
   const [engFilter, setEngFilter] = useState<string>("all"); // "all" | ENG_FILTERS key
+  const [consentFilter, setConsentFilter] = useState<"all" | "renewal">("all"); // 동의 2년 경과·임박
   const [engagement, setEngagement] = useState<Record<number, ContactEngagementView>>({});
 
   const fetchPage = useCallback(async (nextOffset: number) => {
@@ -718,6 +719,7 @@ export default function Recipients() {
         limit: String(PAGE_SIZE),
       });
       if (listFilter !== "all") params.set("listId", listFilter);
+      if (consentFilter !== "all") params.set("consent", consentFilter);
       if (eng && eng.minOpenPercent > 0) params.set("minOpenPercent", String(eng.minOpenPercent));
       if (eng && eng.minClickPercent > 0) params.set("minClickPercent", String(eng.minClickPercent));
       const res = await api(`/api/contacts/page?${params}`);
@@ -733,7 +735,7 @@ export default function Recipients() {
       setLoaded(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, listFilter, subFilter, engFilter]);
+  }, [query, listFilter, subFilter, engFilter, consentFilter]);
 
   // Lists + engagement column data load once; the page reloads on filter changes
   // (typing is debounced so a keystroke doesn't fire a request each).
@@ -756,7 +758,20 @@ export default function Recipients() {
 
   const listName = (id: number) => lists.find((l) => l.id === id)?.name ?? `#${id}`;
   const selected = rows.find((r) => r.id === selectedId) ?? null;
-  const filtering = query.trim() !== "" || listFilter !== "all" || subFilter !== "all" || engFilter !== "all";
+  const filtering = query.trim() !== "" || listFilter !== "all" || subFilter !== "all" || engFilter !== "all"
+    || consentFilter !== "all";
+
+  /* 동의 재확인 대상 CSV — 인증 헤더가 필요해 링크가 아니라 받아서 내려준다 */
+  async function downloadConsentRenewal() {
+    const res = await api("/api/contacts/consent-renewal.csv");
+    if (!res.ok) return;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "consent-renewal.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   const pageEnd = Math.min(offset + rows.length, total);
 
   return (
@@ -805,10 +820,21 @@ export default function Recipients() {
           <option value="all">참여도 전체</option>
           {Object.entries(ENG_FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
         </select>
+        <select className="op-input" style={{ maxWidth: 190 }} value={consentFilter}
+                onChange={(e) => setConsentFilter(e.target.value as typeof consentFilter)}>
+          <option value="all">동의일 전체</option>
+          <option value="renewal">동의 2년 경과·임박</option>
+        </select>
+        {consentFilter === "renewal" && (
+          <button className="op-linkbtn" style={{ fontSize: 13 }} onClick={downloadConsentRenewal}
+                  title="수신 동의일부터 2년이 지났거나 60일 안에 2년이 되는 연락처">
+            CSV 내려받기
+          </button>
+        )}
         {filtering && (
           <span className="faint" style={{ fontSize: 13 }}>
             {total.toLocaleString()}명 매치 · <button className="op-linkbtn" style={{ fontSize: 13 }}
-              onClick={() => { setQuery(""); setListFilter("all"); setSubFilter("all"); setEngFilter("all"); }}>필터 초기화</button>
+              onClick={() => { setQuery(""); setListFilter("all"); setSubFilter("all"); setEngFilter("all"); setConsentFilter("all"); }}>필터 초기화</button>
           </span>
         )}
       </div>

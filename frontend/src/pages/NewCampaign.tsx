@@ -35,7 +35,7 @@ function minScheduleLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** 예약 시각(로컬 입력값)이 야간 광고 전송 제한 시간대(21시~익일 8시)인가 */
+/** 예약 시각(로컬 입력값)이 밤 시간대(21시~익일 8시)인가 — 법적 제한이 아니라 읽힘을 위한 권고용 */
 function isNightHour(local: string): boolean {
   const h = new Date(local).getHours();
   return !Number.isNaN(h) && (h >= 21 || h < 8);
@@ -209,7 +209,7 @@ export default function NewCampaign() {
       .then((d) => {
         if (!d) return;
         setAdvertising(!!d.adDefault);
-        setAdSenderReady(!!(d.senderName && d.senderContact));
+        setAdSenderReady(!!d.senderInfoComplete);
       })
       .catch(() => {});
   }, []);
@@ -1103,19 +1103,18 @@ export default function NewCampaign() {
               <b>광고성 정보입니다</b>
               <span style={{ display: "block", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6, marginTop: 2 }}>
                 상품·서비스 홍보나 할인·이벤트 안내라면 켜주세요. 제목 앞에 <b>(광고)</b>가 붙고 본문 끝에
-                전송자 명칭·연락처가 들어갑니다(이미 (광고)로 시작하는 제목은 그대로 둡니다).
+                전송자의 명칭·주소·전화번호·전자우편주소가 들어갑니다(이미 (광고)로 시작하는 제목은 그대로 둡니다).
               </span>
             </span>
           </label>
           {advertising && !adSenderReady && (
             <p className="error" style={{ margin: "8px 0 0", fontSize: 12.5 }}>
-              전송자 명칭·연락처가 아직 없어요. <a href="/settings">관리 페이지의 '광고성 메일 표기'</a>에서 먼저 입력해야 등록됩니다.
+              전송자 정보(명칭·전자우편주소·전화번호·주소)가 다 채워지지 않았어요. <a href="/settings">관리 페이지의 '광고성 메일 표기'</a>에서 먼저 입력해야 등록됩니다.
             </p>
           )}
           {advertising && timing === "scheduled" && scheduledLocal && isNightHour(scheduledLocal) && (
-            <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "#92400e", lineHeight: 1.6 }}>
-              예약 시각이 밤 9시~아침 8시 사이예요. 이 시간대의 광고성 메일은 수신자의 별도 동의가 필요합니다 —
-              동의를 받지 않았다면 시간을 바꿔주세요.
+            <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6 }}>
+              밤늦게 도착한 메일은 묻히기 쉬워요. 받는 분이 메일을 확인하는 시간대를 권합니다.
             </p>
           )}
         </div>
@@ -1517,8 +1516,6 @@ export default function NewCampaign() {
                 <span className="k">광고 표기</span>
                 <span className="v">
                   {advertising ? "광고성 메일로 표기됩니다 — 제목 앞 (광고), 본문 끝 전송자 정보" : "표기 없이 나갑니다"}
-                  {advertising && timing === "scheduled" && scheduledLocal && isNightHour(scheduledLocal)
-                    && " · 야간(21~8시) 발송 — 별도 동의 필요"}
                 </span>
               </div>
               {abEnabled && (

@@ -19,24 +19,29 @@ public class JdbcAdSettingsRepository implements AdSettingsRepository {
     @Override
     public Optional<Settings> find(Long workspaceId) {
         return jdbc.query("""
-                select ad_default, sender_name, sender_contact
+                select ad_default, sender_name, sender_email, sender_phone, sender_address
                   from workspace_ad_settings where workspace_id = ?
                 """,
-                (rs, i) -> new Settings(rs.getBoolean("ad_default"),
-                        rs.getString("sender_name"), rs.getString("sender_contact")),
+                (rs, i) -> new Settings(rs.getBoolean("ad_default"), rs.getString("sender_name"),
+                        rs.getString("sender_email"), rs.getString("sender_phone"),
+                        rs.getString("sender_address")),
                 workspaceId).stream().findFirst();
     }
 
     @Override
     public void save(Long workspaceId, Settings settings) {
         jdbc.update("""
-                insert into workspace_ad_settings (workspace_id, ad_default, sender_name, sender_contact)
-                values (?, ?, ?, ?)
+                insert into workspace_ad_settings
+                       (workspace_id, ad_default, sender_name, sender_email, sender_phone, sender_address)
+                values (?, ?, ?, ?, ?, ?)
                 on conflict (workspace_id) do update
                    set ad_default = excluded.ad_default,
                        sender_name = excluded.sender_name,
-                       sender_contact = excluded.sender_contact,
+                       sender_email = excluded.sender_email,
+                       sender_phone = excluded.sender_phone,
+                       sender_address = excluded.sender_address,
                        updated_at = now()
-                """, workspaceId, settings.adDefault(), settings.senderName(), settings.senderContact());
+                """, workspaceId, settings.adDefault(), settings.senderName(), settings.senderEmail(),
+                settings.senderPhone(), settings.senderAddress());
     }
 }

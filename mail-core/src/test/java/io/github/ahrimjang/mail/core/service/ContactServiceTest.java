@@ -336,8 +336,8 @@ class ContactServiceTest {
         Contact b = Contact.of("b@x.com", null, null, null);
         b.setWorkspaceId(WS);
         b.setId(2L);
-        when(contacts.search(WS, null, null, null, 0, 25)).thenReturn(List.of(a, b));
-        when(contacts.countSearch(WS, null, null, null)).thenReturn(2L);
+        when(contacts.search(WS, null, null, null, null, 0, 25)).thenReturn(List.of(a, b));
+        when(contacts.countSearch(WS, null, null, null, null)).thenReturn(2L);
         when(lists.findMembershipsByContactIds(List.of(1L, 2L)))
                 .thenReturn(List.of(new io.github.ahrimjang.mail.core.port.ContactListRepository.Membership(1L, 5L)));
         when(listUnsubscribes.findByContactIds(List.of(1L, 2L)))
@@ -353,5 +353,24 @@ class ContactServiceTest {
         assertThat(page.rows().get(0).optOutListIds()).containsExactly(5L);
         assertThat(page.rows().get(0).suppressed()).isFalse();
         assertThat(page.rows().get(1).suppressed()).isTrue();
+    }
+
+    @Test
+    void theConsentRenewalCutoff_isTwoYearsBack_lessTheNoticeWindow() {
+        java.time.Instant now = java.time.Instant.parse("2026-12-23T03:00:00Z");
+
+        // 2년 전(2024-12-23)에서 60일 뒤 — 이보다 앞서 동의했으면 재확인 대상이다
+        assertThat(ContactService.consentRenewalCutoff(now))
+                .isEqualTo(java.time.Instant.parse("2025-02-21T03:00:00Z"));
+    }
+
+    @Test
+    void theConsentRenewalFilter_passesTheCutoffToTheSearch() {
+        when(contacts.search(org.mockito.ArgumentMatchers.eq(WS), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.notNull(), org.mockito.ArgumentMatchers.eq(0),
+                org.mockito.ArgumentMatchers.eq(25))).thenReturn(List.of());
+
+        assertThat(service.page(null, null, null, null, null, true, 0, 25).rows()).isEmpty();
     }
 }
