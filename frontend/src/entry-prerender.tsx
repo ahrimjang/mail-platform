@@ -7,8 +7,13 @@ import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
 import App from "./App.tsx";
 import { PUBLIC_PAGES, SITE_URL } from "./seo";
+import { PLAN_FALLBACK } from "./outpace/plans";
+import { checkCompareExamples } from "./outpace/priceCompare";
 
 export { PUBLIC_PAGES, SITE_URL };
+
+/** 요금 계산기의 검증 예시를 빌드 시점 요금제 값으로 돌린다 — 어긋난 줄 목록(빈 배열이면 통과). */
+export const calculatorFailures = (): string[] => checkCompareExamples(PLAN_FALLBACK);
 
 /** 로그인하지 않은 방문자가 보는 그 경로의 화면을 HTML 문자열로. */
 export function render(path: string): string {

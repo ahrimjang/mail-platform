@@ -115,6 +115,9 @@ export default function Landing() {
                 </p>
               </div>
             </div>
+            <p style={{ textAlign: "center", fontSize: 14, margin: "24px 0 0" }}>
+              내 경우엔 얼마일까요? → <Link to="/pricing/calculator" className="op-linkbtn">요금 계산기</Link>
+            </p>
           </div>
         </section>
 

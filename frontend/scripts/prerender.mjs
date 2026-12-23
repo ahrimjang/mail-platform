@@ -27,7 +27,13 @@ await build({
   logLevel: "warn",
   build: { ssr: "src/entry-prerender.tsx", outDir: ssrOut, emptyOutDir: true },
 });
-const { render, PUBLIC_PAGES, SITE_URL } = await import(pathToFileURL(resolve(ssrOut, "entry-prerender.js")).href);
+const { render, PUBLIC_PAGES, SITE_URL, calculatorFailures } = await import(pathToFileURL(resolve(ssrOut, "entry-prerender.js")).href);
+
+// 요금 계산기의 계산 규칙 검증 — 요금제 값이나 비교 표를 고쳤는데 예시와 어긋나면 배포 전에 멈춘다
+const calcFailures = calculatorFailures();
+if (calcFailures.length > 0) {
+  throw new Error("요금 계산기 검증 예시가 어긋난다:\n  " + calcFailures.join("\n  "));
+}
 
 const shell = await readFile(resolve(dist, "index.html"), "utf8");
 if (!shell.includes('<div id="root"></div>')) {
@@ -74,10 +80,13 @@ function faqJsonLd(body) {
       name: unescape(text(q)),
       acceptedAnswer: { "@type": "Answer", text: unescape(text(a)) },
     }));
-  if (items.length === 0) throw new Error("프리렌더: 요금제 페이지에서 FAQ 를 찾지 못했다");
+  if (items.length === 0) throw new Error("프리렌더: FAQ 를 찾지 못했다");
   const json = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items });
   return `<script type="application/ld+json">${json.replace(/</g, "\\u003c")}</script>`;
 }
+
+// FAQ 구조화 데이터를 붙일 경로
+const FAQ_PAGES = new Set(["/pricing", "/pricing/calculator"]);
 
 // 서치콘솔·서치어드바이저 소유 확인 — 값이 있을 때만 넣는다(빌드 인자, 없으면 태그 자체가 없다)
 const verification = [
@@ -99,12 +108,12 @@ for (const [path, page] of Object.entries(PUBLIC_PAGES)) {
   }
   let html = withHead(shell, path, page);
   html = html.replace('<div id="root"></div>', `<div id="root">${body}</div>${path === "/" ? clearForSession : ""}`);
-  const extraHead = [verification, path === "/pricing" ? faqJsonLd(body) : ""].filter(Boolean).join("\n    ");
+  const extraHead = [verification, FAQ_PAGES.has(path) ? faqJsonLd(body) : ""].filter(Boolean).join("\n    ");
   if (extraHead) html = html.replace("</head>", `  ${extraHead}\n  </head>`);
   const file = path === "/" ? resolve(dist, "index.html") : resolve(dist, path.slice(1), "index.html");
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
-  console.log(`prerender ${path.padEnd(12)} ${String(text(body).length).padStart(6)}자`);
+  console.log(`prerender ${path.padEnd(20)} ${String(text(body).length).padStart(6)}자`);
 }
 
 // 콘솔 경로의 폴백 — 본문 없는 껍데기. 색인 대상이 아니다.

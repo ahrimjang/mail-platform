@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../outpace/auth";
+import { PLAN_FALLBACK } from "../outpace/plans";
 import type { PlanView, WorkspaceView } from "../types";
 
 /* 요금제 페이지 — 비로그인도 접근(공개 /api/plans). 로그인 상태면 현재 플랜을
@@ -62,17 +63,6 @@ const FEATURE_ROWS: { label: string; value: (p: PlanView) => string }[] = [
   { label: "A/B 테스트 (본문·템플릿)", value: (p) => (p.name === "STARTER" || p.name === "STANDARD" ? "—" : "✓") },
   { label: "승자 자동발송", value: (p) => (p.name === "STARTER" || p.name === "STANDARD" ? "—" : "✓") },
   { label: "참여도 세그먼트", value: (p) => (p.name === "STARTER" ? "—" : "✓") },
-];
-
-/* 요금표의 초기값 — /api/plans 응답이 오기 전과, 빌드 시 공개 페이지를 정적 HTML 로 뜰 때
-   (scripts/prerender.mjs) 쓰인다. 검색·AI 수집기는 JS 를 실행하지 않아 이 값이 박힌 HTML 을
-   읽으므로, 원본인 Plan(mail-core)의 가격·한도가 바뀌면 여기도 같이 고치고 다시 배포해야 한다
-   (index.html 의 구조화 데이터, public/llms.txt 와 같은 묶음). 화면은 로드 후 API 값으로 갱신된다. */
-const PLAN_FALLBACK: PlanView[] = [
-  { name: "STARTER", monthlyPriceKrw: 0, monthlySendLimit: 1_000, contactLimit: 500, memberLimit: 1, sendRateCap: 5 },
-  { name: "STANDARD", monthlyPriceKrw: 9_900, monthlySendLimit: 10_000, contactLimit: 5_000, memberLimit: 3, sendRateCap: 20 },
-  { name: "PRO", monthlyPriceKrw: 29_000, monthlySendLimit: 50_000, contactLimit: 50_000, memberLimit: 10, sendRateCap: 50 },
-  { name: "ENTERPRISE", monthlyPriceKrw: null, monthlySendLimit: null, contactLimit: null, memberLimit: null, sendRateCap: null },
 ];
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
@@ -206,6 +196,9 @@ export default function Pricing() {
             요금이 늘지 않아요.<br />
             무료로 시작하고, 실제로 보내는 양이 늘면 그때 올리세요 — 한도에 닿아도
             보내던 캠페인은 끝까지 나갑니다.
+          </p>
+          <p style={{ marginTop: 12, fontSize: 14 }}>
+            내 경우엔 얼마일까요? → <Link className="op-linkbtn" to="/pricing/calculator">요금 계산기</Link>
           </p>
           {notice && <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--op-accent, #4f46e5)" }}>{notice}</p>}
         </div>
