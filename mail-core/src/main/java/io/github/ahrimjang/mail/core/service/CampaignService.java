@@ -144,6 +144,12 @@ public class CampaignService {
             subject = advertising.labelSubject(subject);
             body = advertising.appendSenderInfo(body);
         }
+        // 링크에 UTM 붙이기(옵션, 기본 꺼짐) — 등록 시점 스냅샷에만 적용한다. 발송 경로는 그대로다.
+        boolean tagUtm = Boolean.TRUE.equals(request.utm());
+        String utmCampaign = request.name() != null && !request.name().isBlank() ? request.name() : subject;
+        if (tagUtm) {
+            body = UtmTagger.tag(body, utmCampaign);
+        }
 
         // A future scheduledAt defers the queue release; null or past sends now.
         Instant now = Instant.now();
@@ -212,6 +218,9 @@ public class CampaignService {
             campaign.setAbSubjectB(advertising.labelSubject(campaign.getAbSubjectB()));
             campaign.setAbBodyB(campaign.getAbBodyB() == null
                     ? null : advertising.appendSenderInfo(campaign.getAbBodyB()));
+        }
+        if (tagUtm && campaign.getAbBodyB() != null) {
+            campaign.setAbBodyB(UtmTagger.tag(campaign.getAbBodyB(), utmCampaign));
         }
         if (campaign.isAbTest()) {
             int split = request.abSplitPercent() == null ? 50 : request.abSplitPercent();

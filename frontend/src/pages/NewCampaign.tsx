@@ -87,6 +87,7 @@ export default function NewCampaign() {
   // 광고성 정보 — 켜면 서버가 제목 앞에 (광고)를 붙이고 본문 끝에 전송자 정보를 넣는다.
   // 기본값과 전송자 정보 입력 여부는 워크스페이스 설정에서 온다.
   const [advertising, setAdvertising] = useState(false);
+  const [utm, setUtm] = useState(false);   // 본문 링크에 UTM 붙이기 — 기본 꺼짐
   const [adSenderReady, setAdSenderReady] = useState(true);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -533,7 +534,7 @@ export default function NewCampaign() {
       senderEmail: senderEmail || null,
       replyTo: replyTo.trim() || null,
       // 임시저장에는 싣지 않는다(초안은 표기 여부를 기억하지 않고, 다시 열면 워크스페이스 기본값)
-      ...(forSend ? { advertising } : {}),
+      ...(forSend ? { advertising, utm } : {}),
       scheduledAt,
       abSubjectB: abEnabled && (winnerAllowed ? abContentSource === "direct" : true) && abSubjectB.trim() !== "" ? abSubjectB : null,
       // 본문 B·이메일 B·승자 플로우는 프로부터 — 스탠다드는 제목 A/B(반반 분배)로 제출
@@ -1096,6 +1097,19 @@ export default function NewCampaign() {
           </div>
         </div>
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--op-line, #e5e7eb)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 9, cursor: "pointer", fontSize: 13.5 }}>
+            <input type="checkbox" checked={utm} onChange={(e) => setUtm(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>
+              <b>링크에 UTM 붙이기</b>
+              <span style={{ display: "block", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6, marginTop: 2 }}>
+                본문 링크에 <code>utm_source=outpace</code>, <code>utm_medium=email</code>, <code>utm_campaign=캠페인 이름</code>을
+                붙입니다. 내 사이트의 분석 도구에서 메일로 들어온 방문을 구분할 때 켜세요. 이미 UTM 이 있는 링크와
+                수신거부 링크는 그대로 둡니다.
+              </span>
+            </span>
+          </label>
+        </div>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--op-line, #e5e7eb)" }}>
           <label style={{ display: "flex", alignItems: "flex-start", gap: 9, cursor: "pointer", fontSize: 13.5 }}>
             <input type="checkbox" checked={advertising} onChange={(e) => setAdvertising(e.target.checked)}
                    style={{ marginTop: 3 }} />
