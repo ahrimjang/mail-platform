@@ -71,19 +71,46 @@ SSH 키와 Origin 인증서 사본은 PC `C:\Users\user\.ssh\`. **어느 것도 
 
 ## 3. 배포
 
-현행(수동) — 트래픽 적은 시간대 권장(서버 내 빌드가 메모리를 다툰다):
+**master 에 푸시하면 배포된다**([deploy.yml](../.github/workflows/deploy.yml)). GitHub 러너가 이미지 3종
+(api·worker·front)을 빌드해 ghcr 에 올리고, 서버에 SSH 로 들어가 `git reset --hard origin/master` →
+`docker compose pull api worker front` → `up -d --no-build` 를 실행한다. **서버에서는 빌드하지 않는다**
+(4GB 노드에서 빌드가 운영 컨테이너와 메모리를 다퉜다 — OPS-LOG 1호).
+
+- **배포되지 않는 푸시**: `**.md`, `docs/**`, `loadtest/**`, `jenkins/**`, `Jenkinsfile`, `.claude/**` 만 바뀐 푸시.
+  이 경우 서버의 저장소도 갱신되지 않는다 — `docs/ops/` 의 스크립트를 바로 쓰려면 서버에서 `git pull`.
+- **배포 중 영향**: api 컨테이너가 교체되는 약 1분(최악 7분) 동안 `/api/*` 가 502 다 — 추적 픽셀·클릭·수신거부도
+  포함된다. 하루에 여러 번 나가면 그만큼 반복되므로 묶어서 내보낸다.
+- **확인**: `gh run watch` 로 워크플로 성공 → `curl https://outpacemail.com/api/health` 가 200 으로 돌아오는지.
+  워크플로 마지막의 `docker compose ps` 출력에서 컨테이너가 교체됐는지 볼 수 있다.
+- **코드 변경 없이 다시 배포**(Actions 변수·시크릿만 바꿨을 때): Actions → deploy → Run workflow(master).
+- 설정(`.env`)만 바꿨을 때는 서버에서 `docker compose -f docker-compose.prod.yml up -d` (해당 컨테이너만 재생성).
+  `docker-compose.prod.yml` 의 환경변수 기본값이 바뀐 배포는 그 서비스가 재생성된다(Kafka·Postgres 포함).
+- 프론트 env(`GOOGLE_CLIENT_ID`, 검색엔진 소유 확인 값)는 **빌드 시점 주입** — Actions 변수를 바꾸고 다시 배포한다.
+  프론트 빌드는 구글 로그인이 켜진 조건으로 돈다. 로컬에서 미리 볼 때는 `VITE_GOOGLE_CLIENT_ID=dummy npm run build`.
+- DB 마이그레이션(Flyway V*)은 api 기동 시 자동 적용 — 파괴적 마이그레이션은 덤프·스냅샷 확인 후(4절).
+- 빌드가 외부 저장소(Maven Central 등)의 일시 거부(429)로 깨지면 코드 문제가 아니다 — 실패한 실행을 다시 돌린다.
+
+**롤백** — 두 가지 방법이 있다.
+
+1. **되돌리는 커밋을 푸시**(기본): `git revert <해시>` → 푸시. 평소 배포와 같은 경로라 가장 안전하다. 빌드 시간만큼 걸린다.
+2. **이전 이미지 태그로 즉시**(빌드를 기다릴 수 없을 때): 이미지마다 커밋 해시 태그가 ghcr 에 남아 있다.
+   서버에서 직전 정상 커밋의 태그를 받아 `latest` 로 다시 붙이고 올린다.
 
 ```bash
-cd ~/mail-platform && git pull && docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps   # 전부 Up/healthy 확인
+cd ~/mail-platform
+SHA=<직전 정상 커밋의 전체 해시>
+for s in api worker front; do
+  docker pull ghcr.io/ahrimjang/mail-platform-$s:$SHA
+  docker tag  ghcr.io/ahrimjang/mail-platform-$s:$SHA ghcr.io/ahrimjang/mail-platform-$s:latest
+done
+docker compose -f docker-compose.prod.yml up -d --no-build
 ```
 
-- 설정(.env)만 바꿨을 때: `--build` 없이 `up -d` (해당 컨테이너만 재생성)
-- 프론트 env(`GOOGLE_CLIENT_ID` 등)는 **빌드 시점 주입** — front 재빌드 필요
-- DB 마이그레이션(Flyway V*)은 api 기동 시 자동 적용 — 파괴적 마이그레이션은 스냅샷 확인 후
-
-**롤백**: `git log`로 직전 커밋 확인 → `git checkout <해시> && docker compose -f docker-compose.prod.yml up -d --build`.
-(GitHub Actions 전환 후에는 이전 이미지 태그로 즉시 롤백 예정)
+   - 이 방법은 **다음 배포가 다시 덮어쓴다** — 급한 불을 끈 뒤 반드시 1번(되돌리는 커밋)으로 저장소를 맞춘다.
+   - **마이그레이션이 이미 적용된 뒤의 롤백**: 스키마는 되돌아가지 않는다. 지금까지의 마이그레이션은 전부 추가형
+     (테이블·열 추가)이라 옛 코드가 새 스키마에서 그대로 돈다. 열을 지우거나 바꾸는 마이그레이션을 넣는 날에는
+     이 전제가 깨지므로 그 배포는 롤백 계획을 따로 적는다.
+   - 롤백한 사실과 이유를 [OPS-LOG.md](OPS-LOG.md) 에 남긴다.
 
 ## 4. 백업과 복구
 
@@ -240,6 +267,18 @@ Lightsail 콘솔 → 인스턴스 ⋮ → **Reboot**. 컨테이너는 자동 복
 - **Grafana 비밀번호 분실**: `grep GRAFANA ~/mail-platform/.env`
 - **GitHub 배포 토큰 만료**(90일): 재발급 후 서버에서
   `git remote set-url origin https://<새토큰>@github.com/ahrimjang/mail-platform.git`
+  - 서버가 GitHub 에 쓰는 자격은 둘이다: ① `git fetch` 의 원격 URL 에 든 토큰 ② ghcr 이미지 pull 용
+    `docker login ghcr.io`(read:packages 토큰 — `~/.docker/config.json` 에 저장). **둘 중 하나라도 만료되면
+    배포 워크플로의 "서버 pull + 재기동" 단계가 실패한다** — 빌드는 성공해 이미지가 ghcr 에 올라가지만 서버는
+    옛 버전으로 남는다. 워크플로가 빨갛게 끝나므로 조용히 지나가지는 않지만, 알림을 켜 두지 않으면 모른다.
+  - **만료일 확인**: GitHub → Settings → Developer settings → Personal access tokens 에서 두 토큰의 만료일을 본다.
+    서버에서 지금 유효한지는 `cd ~/mail-platform && git fetch origin` 과
+    `docker pull ghcr.io/ahrimjang/mail-platform-api:latest` 가 인증 오류 없이 끝나는지로 확인한다.
+  - **갱신**: ①은 위 `git remote set-url`, ②는 `echo <새토큰> | docker login ghcr.io -u ahrimjang --password-stdin`.
+    갱신한 날과 다음 만료일을 7절 점검 캘린더에 적어 둔다(만료 2주 전에 갈아 끼운다).
+  - 워크플로 쪽의 `LIGHTSAIL_SSH_KEY`·`LIGHTSAIL_HOST` 시크릿은 만료가 없다. 인스턴스를 스냅샷으로 새로 띄웠을 때
+    고정 IP 를 새 인스턴스로 옮기지 않았다면 `LIGHTSAIL_HOST` 를 새 주소로 바꿔야 배포가 그 서버로 간다.
+  - 위 두 토큰의 **현재 만료일은 이 문서에 적혀 있지 않다**(2026-12-23 기준 미확인) — 확인해서 7절에 적을 것.
 - **디스크 정리**(이미지 누적 시): `docker image prune -af` (미사용 빌드 레이어 회수)
 
 ## 7. 정기 점검 캘린더
