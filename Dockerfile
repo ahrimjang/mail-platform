@@ -6,10 +6,17 @@
 # ── 빌드 스테이지: 저장소 전체를 넣고 두 jar를 한 번에 ──────────────
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
-# 래퍼·빌드 스크립트를 먼저 복사해 의존성 다운로드 레이어를 캐시
+# 래퍼·빌드 스크립트만 먼저 복사해 의존성을 내려받는다 — 이 레이어는 빌드 스크립트가 바뀔 때만
+# 다시 만들어지므로, 소스만 바뀐 빌드는 Maven Central 에 다시 요청하지 않는다.
+# 모듈을 추가하면 그 모듈의 build.gradle.kts 도 여기에 넣을 것(빠지면 settings 가 모듈을 못 찾아 빌드가 깨진다).
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle/ gradle/
-RUN sh gradlew --no-daemon --version
+COPY mail-common/build.gradle.kts mail-common/
+COPY mail-core/build.gradle.kts mail-core/
+COPY infra/build.gradle.kts infra/
+COPY mail-api/build.gradle.kts mail-api/
+COPY mail-worker/build.gradle.kts mail-worker/
+RUN sh gradlew --no-daemon -I gradle/resolve-deps.init.gradle resolveBuildDeps
 COPY mail-common/ mail-common/
 COPY mail-core/ mail-core/
 COPY infra/ infra/
