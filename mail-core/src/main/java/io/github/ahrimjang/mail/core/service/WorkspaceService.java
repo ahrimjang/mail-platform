@@ -33,11 +33,14 @@ public class WorkspaceService {
     private final WorkspaceContext ctx;
     private final PlanLimits planLimits;
     private final SubscriptionRepository subscriptions;
+    private final io.github.ahrimjang.mail.core.port.MemberAccessRepository memberAccess;
 
     public WorkspaceService(WorkspaceRepository workspaces, UserRepository users,
                             PasswordHasher hasher, WorkspaceContext ctx, PlanLimits planLimits,
-                            SubscriptionRepository subscriptions) {
+                            SubscriptionRepository subscriptions,
+                            io.github.ahrimjang.mail.core.port.MemberAccessRepository memberAccess) {
         this.subscriptions = subscriptions;
+        this.memberAccess = memberAccess;
         this.workspaces = workspaces;
         this.users = users;
         this.hasher = hasher;
@@ -70,8 +73,9 @@ public class WorkspaceService {
     /** Members of the acting user's workspace (ADMIN only). */
     public List<WorkspaceUserView> members() {
         requireAdmin();
+        java.util.Set<Long> inactive = memberAccess.deactivatedUserIds(ctx.currentWorkspaceId());
         return users.findByWorkspaceId(ctx.currentWorkspaceId()).stream()
-                .map(WorkspaceService::toUserView)
+                .map(u -> toUserView(u, inactive.contains(u.getId())))
                 .toList();
     }
 
@@ -150,6 +154,11 @@ public class WorkspaceService {
     }
 
     private static WorkspaceUserView toUserView(User u) {
-        return new WorkspaceUserView(u.getId(), u.getEmail(), u.getDisplayName(), u.getRole(), u.getCreatedAt());
+        return toUserView(u, false);
+    }
+
+    private static WorkspaceUserView toUserView(User u, boolean deactivated) {
+        return new WorkspaceUserView(u.getId(), u.getEmail(), u.getDisplayName(), u.getRole(), u.getCreatedAt(),
+                deactivated);
     }
 }

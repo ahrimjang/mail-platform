@@ -58,12 +58,13 @@ class AuthServiceTest {
     @Mock
     private io.github.ahrimjang.mail.core.port.GoogleIdentityVerifier google;
 
+    private final MemberAccessService memberAccess = org.mockito.Mockito.mock(MemberAccessService.class);
     private AuthService service;
 
     @BeforeEach
     void setUp() {
         attempts = new LoginAttemptGuard();   // 실물 사용 — 잠금 상호작용까지 함께 검증
-        service = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 0);
+        service = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 0, memberAccess);
     }
 
     @BeforeEach
@@ -238,7 +239,7 @@ class AuthServiceTest {
 
     @Test
     void signup_blockedWhenBetaCapReached() {
-        AuthService capped = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 10);
+        AuthService capped = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 10, memberAccess);
         when(users.existsByEmail("late@x.com")).thenReturn(false);
         when(workspaces.count()).thenReturn(10L);   // 정원 도달
 
@@ -252,7 +253,7 @@ class AuthServiceTest {
 
     @Test
     void signup_allowedBelowBetaCap() {
-        AuthService capped = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 10);
+        AuthService capped = new AuthService(users, workspaces, hasher, tokens, attempts, verification, google, 10, memberAccess);
         when(users.existsByEmail("ok@x.com")).thenReturn(false);
         when(workspaces.count()).thenReturn(9L);   // 아직 자리 있음
         when(hasher.hash("password1")).thenReturn("h");

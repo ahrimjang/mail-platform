@@ -27,12 +27,15 @@ public class AuthController {
     private final io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset;
     private final io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification;
     private final io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist;
+    private final io.github.ahrimjang.mail.core.service.MemberInviteService invites;
 
     public AuthController(AuthService authService,
                           io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset,
                           io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification,
-                          io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist) {
+                          io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist,
+                          io.github.ahrimjang.mail.core.service.MemberInviteService invites) {
         this.waitlist = waitlist;
+        this.invites = invites;
         this.authService = authService;
         this.passwordReset = passwordReset;
         this.emailVerification = emailVerification;
@@ -60,6 +63,20 @@ public class AuthController {
             @RequestBody io.github.ahrimjang.mail.common.PasswordResetConfirm request) {
         passwordReset.confirm(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
+    }
+
+    /** 초대 내용 — 수락 화면이 "어느 워크스페이스에, 어떤 주소로" 초대됐는지 보여 준다. 없거나 만료면 404. */
+    @org.springframework.web.bind.annotation.GetMapping("/invites/{token}")
+    public io.github.ahrimjang.mail.common.InviteView invitePreview(
+            @org.springframework.web.bind.annotation.PathVariable String token) {
+        return invites.preview(token);
+    }
+
+    /** 초대 수락 — 비밀번호를 정해 계정을 만들고 바로 로그인된 응답을 받는다. */
+    @PostMapping("/invites/accept")
+    public ResponseEntity<AuthResponse> acceptInvite(
+            @RequestBody io.github.ahrimjang.mail.common.AcceptInviteRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(invites.accept(request));
     }
 
     /** 지금 가입할 수 있는가 — 가입 화면이 가입 폼과 대기 신청 폼 중 하나를 고르는 근거. */
@@ -113,6 +130,12 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", String.valueOf(e.getRetryAfterSeconds()))
                 .body(Map.of("error", "로그인 시도가 너무 많습니다. 약 " + minutes + "분 후 다시 시도하세요."));
+    }
+
+    /** 초대 링크가 없거나 만료·사용됨. */
+    @ExceptionHandler(java.util.NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> notFound(java.util.NoSuchElementException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

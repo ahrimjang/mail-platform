@@ -7,6 +7,7 @@ Disallow: /uploads/
 Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /accept-invite
 Disallow: /verify-email
 Disallow: /campaigns
 Disallow: /templates
@@ -35,6 +36,7 @@ Disallow: /uploads/
 Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /accept-invite
 Disallow: /verify-email
 Disallow: /campaigns
 Disallow: /templates

@@ -21,9 +21,12 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final TokenService tokens;
+    private final io.github.ahrimjang.mail.core.service.MemberAccessService memberAccess;
 
-    public JwtAuthFilter(TokenService tokens) {
+    public JwtAuthFilter(TokenService tokens,
+                         io.github.ahrimjang.mail.core.service.MemberAccessService memberAccess) {
         this.tokens = tokens;
+        this.memberAccess = memberAccess;
     }
 
     @Override
@@ -32,7 +35,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            tokens.verify(token).ifPresent(email -> SecurityContextHolder.getContext().setAuthentication(
+            // 비활성화된 멤버의 토큰은 유효 기간이 남아 있어도 인증으로 치지 않는다(→ 401)
+            tokens.verify(token).filter(email -> !memberAccess.isDeactivated(email))
+                    .ifPresent(email -> SecurityContextHolder.getContext().setAuthentication(
                     new UsernamePasswordAuthenticationToken(email, null, List.of())));
         }
         chain.doFilter(request, response);

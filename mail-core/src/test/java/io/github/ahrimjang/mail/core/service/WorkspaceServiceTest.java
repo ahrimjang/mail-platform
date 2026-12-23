@@ -46,6 +46,7 @@ class WorkspaceServiceTest {
     private PlanLimits planLimits;   // mock 기본은 no-op = 한도 여유 상태
 
     @Mock io.github.ahrimjang.mail.core.port.SubscriptionRepository subscriptions;
+    @Mock io.github.ahrimjang.mail.core.port.MemberAccessRepository memberAccess;
     @InjectMocks
     private WorkspaceService service;
 

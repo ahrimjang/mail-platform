@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import Portal from "../components/Portal";
 import { useAuth } from "../outpace/auth";
-import type { AdSettingsView, PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
+import type { AdSettingsView, InviteView, PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
 
 /** "2027-01-22" → "2027. 1. 22." (로컬 자정 기준 — UTC 파싱으로 하루 밀리지 않게) */
 function fmtYmd(ymd: string): string {
@@ -25,29 +25,33 @@ function loadTossSdk(): Promise<void> {
 }
 
 const ROLE_LABEL: Record<string, string> = { ADMIN: "관리자", OPERATOR: "운영자" };
+const MEMBER_COLS = "minmax(0, 2fr) minmax(0, 1.2fr) 170px 110px 90px";
 const PLAN_LABEL: Record<string, string> = {
   STARTER: "스타터 (무료)", STANDARD: "스탠다드", PRO: "프로", ENTERPRISE: "엔터프라이즈",
 };
 
 function AddMemberModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState("OPERATOR");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 초대 메일을 보낸다 — 비밀번호는 초대받은 사람이 링크에서 직접 정한다
   async function save() {
     setSaving(true);
     setError(null);
     try {
-      const res = await api("/api/workspace/users", {
+      const res = await api("/api/workspace/invites", {
         method: "POST",
-        body: JSON.stringify({ email, password, displayName: displayName || null, role }),
+        body: JSON.stringify({ email: email.trim(), role }),
       });
-      if (res.ok) { onSaved(); onClose(); return; }
+      if (res.ok) {
+        onSaved();
+        onClose();
+        return;
+      }
       const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "멤버 추가에 실패했습니다.");
+      setError(data.error ?? "초대에 실패했습니다.");
     } catch {
       setError("요청 중 오류가 발생했습니다.");
     } finally {
@@ -59,33 +63,29 @@ function AddMemberModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
     <Portal>
     <div className="op-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="op-modal">
-        <h3>멤버 추가</h3>
-        <p className="op-modal-sub">이 워크스페이스에서 일할 계정을 만들어요. 관리자는 설정·멤버를, 운영자는 캠페인을 다룹니다.</p>
+        <h3>멤버 초대</h3>
+        <p className="op-modal-sub">
+          초대 메일을 보내요. 받은 사람이 링크에서 비밀번호를 정하면 이 워크스페이스에 합류합니다(링크는 7일간 유효).
+          관리자는 설정·멤버를, 운영자는 캠페인을 다룹니다.
+        </p>
         <label className="op-field">
           <span className="op-flabel">이메일</span>
-          <input className="op-input" type="email" placeholder="member@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="op-input" type="email" placeholder="member@company.com" autoFocus
+                 value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <div className="op-grid2" style={{ marginBottom: 18 }}>
-          <label className="op-field" style={{ marginBottom: 0 }}>
-            <span className="op-flabel">이름 (선택)</span>
-            <input className="op-input" placeholder="김운영" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          </label>
-          <label className="op-field" style={{ marginBottom: 0 }}>
-            <span className="op-flabel">역할</span>
-            <select className="op-input" value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="OPERATOR">운영자 — 캠페인 운영</option>
-              <option value="ADMIN">관리자 — 설정·멤버 관리</option>
-            </select>
-          </label>
-        </div>
         <label className="op-field">
-          <span className="op-flabel">초기 비밀번호</span>
-          <input className="op-input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span className="op-flabel">역할</span>
+          <select className="op-input" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="OPERATOR">운영자 — 캠페인 운영</option>
+            <option value="ADMIN">관리자 — 설정·멤버 관리</option>
+          </select>
         </label>
         {error && <div className="op-modal-error">{error}</div>}
         <div className="op-modal-foot">
           <button className="op-btn op-btn-sm op-btn-ghost" onClick={onClose}>취소</button>
-          <button className="op-btn op-btn-sm" disabled={saving} onClick={save}>{saving ? "추가 중…" : "멤버 추가"}</button>
+          <button className="op-btn op-btn-sm" disabled={saving || !email.trim()} onClick={save}>
+            {saving ? "보내는 중…" : "초대 메일 보내기"}
+          </button>
         </div>
       </div>
     </div>
@@ -98,6 +98,7 @@ export default function WorkspaceSettings() {
   const isAdmin = role === "ADMIN";
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
   const [members, setMembers] = useState<WorkspaceUserView[]>([]);
+  const [invites, setInvites] = useState<InviteView[]>([]);
   const [usageHistory, setUsageHistory] = useState<UsageSnapshotView[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentView[]>([]);
   const [planChoice, setPlanChoice] = useState("");
@@ -202,6 +203,8 @@ export default function WorkspaceSettings() {
       }
       const uRes = await api("/api/workspace/users");
       if (uRes.ok) setMembers(await uRes.json());
+      const iRes = await api("/api/workspace/invites");
+      if (iRes.ok) setInvites(await iRes.json());
       const hRes = await api("/api/workspace/usage-history");
       if (hRes.ok) setUsageHistory(await hRes.json());
       const pRes = await api("/api/billing/payments");
@@ -344,6 +347,23 @@ export default function WorkspaceSettings() {
     } finally {
       setSaving(false);
     }
+  }
+
+  /* 멤버 비활성화·재활성화 — 비활성 멤버는 로그인과 API 접근이 막히고, 기록은 그대로 남는다 */
+  async function setMemberActive(m: WorkspaceUserView, active: boolean) {
+    if (!active && !window.confirm(`${m.email} 을(를) 비활성화할까요? 이 계정은 바로 로그아웃되고 다시 로그인할 수 없게 됩니다. 이 사람이 만든 캠페인 등 기록은 그대로 남아요.`)) return;
+    setError(null);
+    const res = await api(`/api/workspace/users/${m.id}/${active ? "reactivate" : "deactivate"}`, { method: "POST" });
+    if (res.ok) refresh();
+    else setError((await res.json().catch(() => ({}))).error ?? "처리에 실패했습니다.");
+  }
+
+  async function revokeInvite(inv: InviteView) {
+    if (!window.confirm(`${inv.email} 초대를 취소할까요? 보낸 링크는 더 이상 쓸 수 없게 됩니다.`)) return;
+    setError(null);
+    const res = await api(`/api/workspace/invites/${inv.id}`, { method: "DELETE" });
+    if (res.ok) refresh();
+    else setError((await res.json().catch(() => ({}))).error ?? "초대 취소에 실패했습니다.");
   }
 
   async function changeRole(userId: number, newRole: string) {
@@ -677,24 +697,29 @@ export default function WorkspaceSettings() {
         <div className="op-list-head">
           <span className="t">멤버 ({members.length})</span>
           <button className="op-btn op-btn-sm op-btn-ghost" onClick={() => setAdding(true)}>
-            <span className="op-btn-plus">+</span>멤버 추가
+            <span className="op-btn-plus">+</span>멤버 초대
           </button>
         </div>
-        <div className="op-thead" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1.2fr) 170px 110px" }}>
+        <div className="op-thead" style={{ gridTemplateColumns: MEMBER_COLS }}>
           <span>이메일</span>
           <span>이름</span>
           <span>역할</span>
           <span>가입일</span>
+          <span></span>
         </div>
         {members.map((m) => (
-          <div key={m.id} className="op-trow" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1.2fr) 170px 110px" }}>
-            <span className="strong op-ell">{m.email}</span>
+          <div key={m.id} className="op-trow" style={{ gridTemplateColumns: MEMBER_COLS, opacity: m.deactivated ? 0.6 : 1 }}>
+            <span className="strong op-ell">
+              {m.email}
+              {m.deactivated && <span className="op-minibadge red" style={{ marginLeft: 8 }}>비활성</span>}
+            </span>
             <span className="faint">{m.displayName || "-"}</span>
             <span>
               <select
                 className="op-input"
                 style={{ height: 36, fontSize: 13, maxWidth: 150 }}
                 value={m.role}
+                disabled={m.deactivated}
                 onChange={(e) => changeRole(m.id, e.target.value)}
               >
                 <option value="ADMIN">{ROLE_LABEL.ADMIN}</option>
@@ -702,6 +727,25 @@ export default function WorkspaceSettings() {
               </select>
             </span>
             <span className="faint">{new Date(m.createdAt).toLocaleDateString("ko-KR")}</span>
+            <span>
+              <button className="op-linkbtn" style={{ fontSize: 12.5 }} onClick={() => setMemberActive(m, m.deactivated)}>
+                {m.deactivated ? "다시 활성화" : "비활성화"}
+              </button>
+            </span>
+          </div>
+        ))}
+        {invites.map((inv) => (
+          <div key={`inv-${inv.id}`} className="op-trow" style={{ gridTemplateColumns: MEMBER_COLS }}>
+            <span className="op-ell">
+              {inv.email}
+              <span className="op-minibadge blue" style={{ marginLeft: 8 }}>초대 대기</span>
+            </span>
+            <span className="faint">-</span>
+            <span className="faint">{ROLE_LABEL[inv.role] ?? inv.role}</span>
+            <span className="faint">~{new Date(inv.expiresAt).toLocaleDateString("ko-KR")}</span>
+            <span>
+              <button className="op-linkbtn" style={{ fontSize: 12.5 }} onClick={() => revokeInvite(inv)}>초대 취소</button>
+            </span>
           </div>
         ))}
         {members.length === 0 && (

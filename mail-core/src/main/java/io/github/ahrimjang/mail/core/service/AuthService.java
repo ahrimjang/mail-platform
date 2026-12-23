@@ -30,13 +30,16 @@ public class AuthService {
     private final LoginAttemptGuard attempts;
     private final EmailVerificationService verification;
     private final io.github.ahrimjang.mail.core.port.GoogleIdentityVerifier google;
+    private final MemberAccessService memberAccess;
     private final int betaSignupCap;   // 0 = 무제한 (베타 정원 — 환경변수로만 조절)
 
     public AuthService(UserRepository users, WorkspaceRepository workspaces,
                        PasswordHasher hasher, TokenService tokens, LoginAttemptGuard attempts,
                        EmailVerificationService verification,
                        io.github.ahrimjang.mail.core.port.GoogleIdentityVerifier google,
-                       @org.springframework.beans.factory.annotation.Value("${app.beta.signup-cap:0}") int betaSignupCap) {
+                       @org.springframework.beans.factory.annotation.Value("${app.beta.signup-cap:0}") int betaSignupCap,
+                       MemberAccessService memberAccess) {
+        this.memberAccess = memberAccess;
         this.users = users;
         this.workspaces = workspaces;
         this.hasher = hasher;
@@ -52,6 +55,12 @@ public class AuthService {
      * 막는다. 초기 SES 평판 워밍업 기간의 발송량 통제 장치이기도 하다. 기존 계정
      * 로그인·멤버 추가는 영향 없고, 해제는 배포 없이 환경변수 제거로 끝난다.
      */
+    private void assertActive(User user) {
+        if (memberAccess.isDeactivated(user.getEmail())) {
+            throw new IllegalStateException("비활성화된 계정이에요. 워크스페이스 관리자에게 문의해주세요.");
+        }
+    }
+
     private void assertBetaCapacity() {
         if (betaSignupCap > 0 && workspaces.count() >= betaSignupCap) {
             throw new IllegalStateException(
@@ -119,6 +128,8 @@ public class AuthService {
             throw new IllegalArgumentException("invalid email or password");
         }
         attempts.onSuccess(email);
+        // 비활성화된 멤버 — 비밀번호가 맞은 뒤에만 알려 준다(틀린 시도에는 계정 상태를 드러내지 않는다)
+        assertActive(user);
         String workspaceName = workspaces.findById(user.getWorkspaceId())
                 .map(Workspace::getName)
                 .orElse(null);
@@ -172,6 +183,7 @@ public class AuthService {
 
         // 기존 계정 연결 로그인 — 진입부에서 emailVerified 를 강제했으므로 같은 메일함
         // 소유를 구글이 검증한 경우만 여기 온다.
+        assertActive(user);   // 비활성화된 멤버는 구글 로그인으로도 들어오지 못한다
         boolean dirty = false;
         if (user.getProviderSubject() == null) {
             user.setProviderSubject(identity.subject());

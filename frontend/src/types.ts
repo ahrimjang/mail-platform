@@ -481,4 +481,16 @@ export interface WorkspaceUserView {
   displayName: string | null;
   role: string; // ADMIN | OPERATOR
   createdAt: string;
+  deactivated: boolean; // 비활성화된 멤버 — 로그인·API 접근이 막혀 있다
+}
+
+/** 대기 중인 초대 한 줄이자 초대 수락 화면의 내용 (mail-common InviteView 미러) */
+export interface InviteView {
+  id: number;
+  email: string;
+  role: string;          // ADMIN | OPERATOR
+  workspaceName: string;
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
 }
