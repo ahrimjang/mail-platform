@@ -325,6 +325,12 @@ export interface PlanChangeResult {
   effectiveDate: string | null;   // YYYY-MM-DD
 }
 
+// 로그인 상태의 비밀번호 변경 요청 (mail-common PasswordChangeRequest 미러)
+export interface PasswordChangeRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 // 광고성 정보 표기 설정 (mail-common AdSettingsView 미러) — 조회 응답이자 저장 요청
 export interface AdSettingsView {
   adDefault: boolean;            // 새 캠페인에서 "광고성 정보"를 기본 선택

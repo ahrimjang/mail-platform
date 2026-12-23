@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../outpace/auth";
+import PasswordChangeModal from "./PasswordChangeModal";
 import type { BillingStatusView, NotificationFeedView } from "../types";
 
 /** "2026-12-25" → "12월 25일" (배너용 — 연도는 생략) */
@@ -17,6 +18,15 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const { email, role, workspaceName, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  // 비밀번호가 있는 계정에만 변경 메뉴를 보인다(구글 로그인 전용 계정은 숨김)
+  const [hasPassword, setHasPassword] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  useEffect(() => {
+    api("/api/account/password")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setHasPassword(!!d?.hasPassword))
+      .catch(() => {});
+  }, []);
   const [search, setSearch] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
   // 가이드 드롭다운 — 요금제·구독 API·약관 같은 공개 문서로 가는 통로
@@ -217,9 +227,13 @@ export default function AppShell() {
                   {email}
                   {role && <span style={{ display: "block", marginTop: 2 }}>{role === "ADMIN" ? "관리자" : "운영자"}</span>}
                 </div>
+                {hasPassword && (
+                  <button onClick={() => { setMenuOpen(false); setPasswordOpen(true); }}>비밀번호 변경</button>
+                )}
                 <button onClick={() => { setMenuOpen(false); logout(); nav("/login"); }}>로그아웃</button>
               </div>
             )}
+            {passwordOpen && <PasswordChangeModal onClose={() => setPasswordOpen(false)} />}
           </div>
         </div>
       </header>
