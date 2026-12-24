@@ -17,6 +17,8 @@ export const BUILTIN_CATEGORY: Record<string, { label: string; badge: "blue" | "
   welcome: { label: "온보딩", badge: "green" },
   repurchase: { label: "프로모션", badge: "amber" },
   receipt: { label: "트랜잭션", badge: "gray" },
+  "product-update": { label: "서비스 소식", badge: "blue" },
+  maintenance: { label: "서비스 소식", badge: "blue" },
 };
 
 /* Real thumbnail: the template's actual HTML, scaled down in an inert iframe.
