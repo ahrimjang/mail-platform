@@ -18,12 +18,19 @@ public record OpsFunnelView(
         long paidWorkspaces,
         long billedWorkspaces,
         long monthlyRevenueKrw,
-        List<Week> byRef     // 유입 경로별 누적 — 각 행의 weekStart 자리에 경로 이름(경로 없는 가입은 null)
+        List<Week> byRef,    // 유입 경로별 누적 — 각 행의 weekStart 자리에 경로 이름(경로 없는 가입은 null)
+        List<Week> byPurpose // 주 용도별 누적 — weekStart 자리에 용도(GROUP|SERVICE|NEWSLETTER, 정하지 않았으면 null)
 ) {
+    /** byPurpose 도입 이전 시그니처 호환. */
+    public OpsFunnelView(List<Week> weeks, Week total, long paidWorkspaces, long billedWorkspaces,
+                         long monthlyRevenueKrw, List<Week> byRef) {
+        this(weeks, total, paidWorkspaces, billedWorkspaces, monthlyRevenueKrw, byRef, List.of());
+    }
+
     /** byRef 도입 이전 시그니처 호환. */
     public OpsFunnelView(List<Week> weeks, Week total, long paidWorkspaces, long billedWorkspaces,
                          long monthlyRevenueKrw) {
-        this(weeks, total, paidWorkspaces, billedWorkspaces, monthlyRevenueKrw, List.of());
+        this(weeks, total, paidWorkspaces, billedWorkspaces, monthlyRevenueKrw, List.of(), List.of());
     }
 
     /**

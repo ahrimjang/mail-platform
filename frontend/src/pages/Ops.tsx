@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { PURPOSE_LABEL } from "../outpace/purpose";
 import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
@@ -349,6 +350,22 @@ function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
         {(data?.byRef ?? []).map((w) => (
           <div key={w.weekStart ?? "(none)"} className="op-trow" style={{ gridTemplateColumns: FUNNEL_COLS }}>
             <span className={w.weekStart ? undefined : "faint"}>{w.weekStart ?? "경로 없음"}</span>
+            {FUNNEL_STEPS.map((s) => <span key={s.key}>{cell(w, s.key)}</span>)}
+          </div>
+        ))}
+      </div>
+      <div className="op-card" style={{ marginTop: 14 }}>
+        <div className="op-list-head">
+          <b>주 용도별</b>
+          <span className="faint" style={{ fontSize: 12.5 }}> — 가입 직후 "무엇을 보내시나요?"에 답한 값 기준, 전체 기간 누적.</span>
+        </div>
+        <div className="op-thead" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+          <span>용도</span>
+          {FUNNEL_STEPS.map((s) => <span key={s.key}>{s.label}</span>)}
+        </div>
+        {(data?.byPurpose ?? []).map((w) => (
+          <div key={w.weekStart ?? "(none)"} className="op-trow" style={{ gridTemplateColumns: FUNNEL_COLS }}>
+            <span className={w.weekStart ? undefined : "faint"}>{PURPOSE_LABEL[w.weekStart ?? ""] ?? "정하지 않음"}</span>
             {FUNNEL_STEPS.map((s) => <span key={s.key}>{cell(w, s.key)}</span>)}
           </div>
         ))}

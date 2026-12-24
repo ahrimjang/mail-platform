@@ -438,6 +438,16 @@ export interface OpsFunnelView {
   billedWorkspaces: number;   // 그중 자동 결제 대상
   monthlyRevenueKrw: number;  // 자동 결제 대상의 월정액 합계
   byRef: OpsFunnelWeek[];     // 유입 경로별 누적 — weekStart 자리에 경로 이름(경로 없는 가입은 null)
+  byPurpose: OpsFunnelWeek[]; // 주 용도별 누적 — weekStart 자리에 용도(정하지 않았으면 null)
+}
+
+/** 워크스페이스 주 용도와 시작 안내용 준비 상태 (mail-common WorkspaceProfileView 미러) */
+export interface WorkspaceProfileView {
+  asked: boolean;              // 용도 질문에 답했거나 건너뛰었는가
+  purpose: string | null;      // GROUP | SERVICE | NEWSLETTER | null(정하지 않음)
+  apiKeyIssued: boolean;
+  listCount: number;
+  doubleOptIn: boolean;
 }
 
 /** 가입 대기 신청 한 줄 (mail-common OpsWaitlistEntry 미러) */

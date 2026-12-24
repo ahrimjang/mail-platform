@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import WorkspaceClosureCard from "../components/WorkspaceClosureCard";
+import { PURPOSE_OPTIONS } from "../outpace/purpose";
 import Portal from "../components/Portal";
 import { useAuth } from "../outpace/auth";
-import type { AdSettingsView, InviteView, PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
+import type { AdSettingsView, InviteView, PaymentView, UsageSnapshotView, WorkspaceProfileView, WorkspaceUserView, WorkspaceView } from "../types";
 
 /** "2027-01-22" → "2027. 1. 22." (로컬 자정 기준 — UTC 파싱으로 하루 밀리지 않게) */
 function fmtYmd(ymd: string): string {
@@ -105,6 +106,21 @@ export default function WorkspaceSettings() {
   const [planChoice, setPlanChoice] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
   const [billingNotice, setBillingNotice] = useState<string | null>(null);
+  // 주 용도 — 시작 안내의 순서에만 쓴다
+  const [purpose, setPurpose] = useState("");
+  useEffect(() => {
+    api("/api/workspace/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: WorkspaceProfileView | null) => { if (d) setPurpose(d.purpose ?? ""); })
+      .catch(() => {});
+  }, []);
+  async function savePurpose(next: string) {
+    const before = purpose;
+    setPurpose(next);
+    const res = await api("/api/workspace/profile", { method: "PUT", body: JSON.stringify({ purpose: next || null }) })
+      .catch(() => null);
+    if (!res || !res.ok) setPurpose(before);
+  }
   // 광고성 메일 표기 설정
   const [adDefault, setAdDefault] = useState(false);
   const [adSenderName, setAdSenderName] = useState("");
@@ -430,6 +446,14 @@ export default function WorkspaceSettings() {
           <label className="op-field" style={{ marginBottom: 0 }}>
             <span className="op-flabel">이름</span>
             <input className="op-input" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="op-field" style={{ marginBottom: 0 }}>
+            <span className="op-flabel">주 용도</span>
+            <select className="op-input" value={purpose} onChange={(e) => savePurpose(e.target.value)}>
+              <option value="">정하지 않음</option>
+              {PURPOSE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <span className="op-hint">시작 안내의 순서에만 쓰입니다. 기능은 모두 같습니다.</span>
           </label>
           <div className="op-field" style={{ marginBottom: 0 }}>
             <span className="op-flabel">정보</span>

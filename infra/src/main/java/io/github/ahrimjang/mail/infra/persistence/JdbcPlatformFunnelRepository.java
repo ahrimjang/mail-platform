@@ -77,6 +77,13 @@ public class JdbcPlatformFunnelRepository implements PlatformFunnelRepository {
     }
 
     @Override
+    public List<OpsFunnelView.Week> byPurpose(int warmupThreshold) {
+        String sql = FUNNEL.formatted("pr.purpose",
+                "left join workspace_profiles pr on pr.workspace_id = w.id group by 1 order by 2 desc, 1");
+        return jdbc.query(sql, MAPPER, warmupThreshold);
+    }
+
+    @Override
     public Map<String, Long> workspacesByPlan() {
         return counts("select plan, count(*) as n from workspaces group by plan");
     }

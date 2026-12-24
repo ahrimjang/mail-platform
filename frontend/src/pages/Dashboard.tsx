@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ActivityChart from "../components/ActivityChart";
 import { api } from "../api";
-import type { CampaignView, DashboardView, EmailDraftView, SendingPreflightView } from "../types";
+import type { CampaignView, DashboardView, EmailDraftView, SendingPreflightView, WorkspaceProfileView } from "../types";
+import { PURPOSE_OPTIONS, type Purpose } from "../outpace/purpose";
 import { useAuth } from "../outpace/auth";
 import { badgeClass, fmt, pctOf, statusLabel } from "../outpace/format";
 
@@ -55,6 +56,29 @@ interface Step {
 
 /* 신규 워크스페이스는 KPI 가 전부 0 이라 아무 정보를 주지 못한다. "새 캠페인" 하나만
    두면 이메일도 리스트도 없는 상태로 작성 폼에 도착해 막힌다 — 준비물부터 짚어준다. */
+/* 가입 직후 한 번 묻는다 — 시작 안내의 순서를 맞추기 위한 것이고, 건너뛰어도 아무것도 막히지 않는다. */
+function PurposeQuestion({ onPick }: { onPick: (purpose: Purpose | null) => void }) {
+  return (
+    <div className="op-card op-card-pad" style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>무엇을 보내시나요?</div>
+      <p className="faint" style={{ fontSize: 12.5, margin: "4px 0 14px" }}>
+        시작 안내를 맞춰 드리려고 여쭤봅니다. 나중에 관리 화면에서 바꿀 수 있어요.
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+        {PURPOSE_OPTIONS.map((o) => (
+          <button key={o.value} onClick={() => onPick(o.value)}
+                  style={{ textAlign: "left", padding: "12px 14px", borderRadius: 10, cursor: "pointer",
+                           border: "1px solid var(--op-border)", background: "transparent", font: "inherit" }}>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>{o.label}</span>
+            <span style={{ display: "block", fontSize: 12, color: "var(--op-faint)", marginTop: 3 }}>{o.hint}</span>
+          </button>
+        ))}
+      </div>
+      <button className="op-linkbtn" style={{ fontSize: 12.5, marginTop: 12 }} onClick={() => onPick(null)}>건너뛰기</button>
+    </div>
+  );
+}
+
 function Onboarding({ steps, onGo }: { steps: Step[]; onGo: (to: string) => void }) {
   const next = steps.find((s) => !s.done);
   const doneCount = steps.filter((s) => s.done).length;
@@ -108,6 +132,26 @@ export default function Dashboard() {
   // 첫 발송 체크리스트 재료 — 폴링 대상이 아니라 진입 시 한 번만 본다
   const [emailCount, setEmailCount] = useState<number | null>(null);
   const [preflight, setPreflight] = useState<SendingPreflightView | null>(null);
+  // 주 용도 — 시작 안내의 순서에만 쓴다. 못 읽어 오면 묻지도, 순서를 바꾸지도 않는다
+  const [profile, setProfile] = useState<WorkspaceProfileView | null>(null);
+
+  useEffect(() => {
+    api("/api/workspace/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: WorkspaceProfileView | null) => { if (d) setProfile(d); })
+      .catch(() => {});
+  }, []);
+
+  async function pickPurpose(purpose: Purpose | null) {
+    // 화면은 바로 넘긴다 — 저장이 실패하면 다음 접속 때 다시 물을 뿐이다
+    setProfile((p) => (p ? { ...p, asked: true, purpose } : p));
+    try {
+      const res = await api("/api/workspace/profile", { method: "PUT", body: JSON.stringify({ purpose }) });
+      if (res.ok) setProfile(await res.json());
+    } catch {
+      /* 다음 접속 때 다시 묻는다 */
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +243,53 @@ export default function Dashboard() {
 
   /* 첫 발송 체크리스트 — 준비물이 다 갖춰지면 사라진다. 재료가 아직 안 왔으면
      (emailCount/preflight null) 그리지 않는다 — 다 안 한 것처럼 보이면 오해를 준다. */
-  const steps: Step[] | null = emailCount === null || preflight === null || stats === null ? null : [
+  const ready = emailCount !== null && preflight !== null && stats !== null;
+  /* "내 서비스 소식"을 고른 워크스페이스의 순서 — 구독 폼 연결이 먼저다. */
+  const serviceSteps: Step[] | null = !ready || profile?.purpose !== "SERVICE" ? null : [
+    {
+      label: "API 키 발급하기",
+      hint: "가입 폼에서 구독자를 보낼 때 쓰는 키입니다. 서버에만 두세요.",
+      done: profile.apiKeyIssued,
+      to: "/settings",
+      cta: "관리 → 구독 API",
+    },
+    {
+      label: "\"업데이트 소식\" 리스트 만들기",
+      hint: "구독자가 들어갈 리스트입니다.",
+      done: profile.listCount > 0,
+      to: "/lists",
+      cta: "리스트",
+    },
+    {
+      label: "가입 폼에 연결하기",
+      hint: "코드 한 줄이면 됩니다.",
+      done: stats.contacts > 0,
+      to: "/developers",
+      cta: "개발자 문서",
+    },
+    {
+      label: "구독 확인 메일 켜기(권장)",
+      hint: "받는 사람이 확인 링크를 눌러야 명단에 들어갑니다.",
+      done: profile.doubleOptIn,
+      to: "/settings",
+      cta: "관리 → 구독 API",
+    },
+    {
+      label: "나에게 테스트 발송",
+      hint: "\"업데이트 소식\" 템플릿으로 한 통 보내 보세요.",
+      done: emailCount > 0,
+      to: "/emails?tab=create",
+      cta: "이메일 만들기",
+    },
+    {
+      label: "첫 소식 보내기",
+      hint: "처음에는 한 번에 50명까지 보낼 수 있어요.",
+      done: hasSent,
+      to: "/campaigns/new",
+      cta: "새 캠페인",
+    },
+  ];
+  const defaultSteps: Step[] | null = emailCount === null || preflight === null || stats === null ? null : [
     {
       label: "가입 이메일 인증",
       hint: "받은편지함의 인증 메일을 확인해주세요 — 화면 위 배너에서 다시 받을 수 있어요",
@@ -229,7 +319,10 @@ export default function Dashboard() {
       cta: "캠페인 만들기",
     },
   ];
+  const steps = serviceSteps ?? defaultSteps;
   const showOnboarding = steps !== null && steps.some((s) => !s.done);
+  // 용도 질문은 관리자에게만, 아직 첫 발송 전일 때만 — 이미 쓰고 있는 워크스페이스를 붙잡지 않는다
+  const showPurposeQuestion = role === "ADMIN" && profile !== null && !profile.asked && showOnboarding;
 
   return (
     <div className="op-container op-fade">
@@ -255,6 +348,7 @@ export default function Dashboard() {
         </button>
       </div>
 
+      {showPurposeQuestion && <PurposeQuestion onPick={pickPurpose} />}
       {showOnboarding && <Onboarding steps={steps} onGo={(to) => nav(to)} />}
 
       <div className="op-kpis">
