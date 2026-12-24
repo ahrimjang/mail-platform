@@ -28,6 +28,7 @@ const SAMPLE_ROWS: { subscribers: number; sends: number; label: string }[] = [
   { subscribers: 2_500, sends: 1, label: "월 1회" },
   { subscribers: 5_000, sends: 1, label: "월 1회" },
   { subscribers: 5_000, sends: 4, label: "주 1회" },
+  { subscribers: 10_000, sends: 1, label: "월 1회" },
   { subscribers: 20_000, sends: 1, label: "월 1회" },
 ];
 
@@ -95,10 +96,6 @@ function bodyText(r: CompareResult, plans: PlanView[]): string {
         + "발송량에 맞춘 견적을 메일로 보내 드립니다.";
       break;
   }
-  if (r.bumpedByContacts && r.volumeOnlyPlan && r.kind !== "OUT_OF_RANGE") {
-    const volumePlanLabel = PLAN_LABEL[r.volumeOnlyPlan.name] ?? r.volumeOnlyPlan.name;
-    text += ` 발송량만 보면 ${volumePlanLabel}로 충분하지만, 연락처가 ${num(r.subscribers)}명이라 ${planLabel}가 필요합니다.`;
-  }
   return text;
 }
 
@@ -117,7 +114,11 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "구독자 수에는 제한이 없나요?",
-    a: "프로까지는 연락처를 50,000명까지 저장할 수 있고, 요금은 연락처 수와 무관하게 발송량으로만 정해집니다.",
+    a: "연락처는 요금제와 관계없이 50,000명까지 저장할 수 있고, 요금은 저장한 연락처 수와 무관하게 발송량으로만 정해집니다. 50,000명을 넘는 명단은 따로 안내해 드립니다.",
+  },
+  {
+    q: "보내지 않는 달에도 요금을 내나요?",
+    a: "유료 요금제를 유지하는 동안에는 월 요금이 청구됩니다. 보내지 않는 달에는 무료 요금제로 내려 두면 요금이 없고, 내려도 연락처는 그대로 남습니다. 다시 보낼 때 발송량에 맞는 요금제로 올리면 됩니다.",
   },
   {
     q: "무료로 써 볼 수 있나요?",

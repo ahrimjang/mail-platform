@@ -231,8 +231,8 @@ export default function Guide() {
 
       <Anchor id="plans">8. 요금과 한도</Anchor>
       <p>
-        과금 기준은 <b>월 발송량</b> 하나입니다 — 구독자 수가 아니라 실제로 보낸 만큼. 연락처는 요금제와 관계없이 50,000명까지
-        저장할 수 있고, 멤버 수는 플랜별 한도로만 작동해요. 자세한 정책과 결제는 <Link to="/pricing" className="op-linkbtn">요금제</Link> 페이지에,
+        과금 기준은 <b>월 발송량</b> 하나입니다 — 구독자 수가 아니라 실제로 보낸 만큼. 연락처는 어느 요금제든 50,000명까지
+        저장할 수 있고, 멤버 수는 요금제별 한도로 작동해요. 자세한 정책과 결제는 <Link to="/pricing" className="op-linkbtn">요금제</Link> 페이지에,
         내 명단 크기로 얼마가 되는지는 <Link to="/pricing/calculator" className="op-linkbtn">요금 계산기</Link>에.
       </p>
       <p>

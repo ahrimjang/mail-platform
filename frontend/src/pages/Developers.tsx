@@ -91,7 +91,7 @@ export default function Developers() {
                 <Row code name="400" desc="이메일 형식 오류" />
                 <Row code name="401" desc="API 키 누락·오류 (재발급 후 이전 키 사용 포함)" />
                 <Row code name="404" desc="listId 가 없거나 내 워크스페이스의 리스트가 아님" />
-                <Row code name="409" desc="플랜의 연락처 한도 도달 — 플랜을 올리면 해소" />
+                <Row code name="409" desc="연락처 한도(50,000명) 도달 — 더 큰 명단은 문의" />
                 <Row code name="429" desc="요청이 너무 잦음(IP당 속도 제한) 또는 구독 확인 메일의 시간당 한도 도달 — 잠시 뒤 다시 시도" />
               </tbody>
             </table>

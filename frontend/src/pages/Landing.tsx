@@ -70,8 +70,9 @@ export default function Landing() {
           </h1>
           <p style={{ color: "var(--op-muted)", fontSize: 16.5, lineHeight: 1.75, margin: "18px auto 0", maxWidth: 580 }}>
             대부분의 이메일 서비스는 구독자 수로 요금을 매겨요 — 한 통도 안 보낸
-            달에도요. Outpace는 <b>월 발송량 기준</b>입니다. 리스트가 2만 명이어도
-            공지 한 번 보내는 달엔 그만큼만, 안 보내는 달엔 무료 플랜 그대로.
+            달에도요. Outpace는 <b>월 발송량 기준</b>입니다. 명단이 2만 명이어도
+            요금은 그달에 보낸 통수로 정해지고, 보내지 않는 달엔 무료 요금제로 내려 두면 됩니다.
+            명단은 그대로 남아요.
           </p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 28, flexWrap: "wrap" }}>
             <Link className="op-btn op-btn-sm" to="/signup">무료로 시작하기</Link>
@@ -104,7 +105,7 @@ export default function Landing() {
                 <div style={{ fontSize: 26, marginBottom: 10 }}>🏫</div>
                 <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>학원 · 모임 · 단체</h3>
                 <p style={{ margin: 0, fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.75 }}>
-                  개강 안내, 행사 알림처럼 필요할 때만 보내는 곳. 안 보내는 달엔 0원이 맞잖아요.
+                  개강 안내, 행사 알림처럼 필요할 때만 보내는 곳. 보내지 않는 달엔 무료 요금제로 내려 두면 됩니다.
                 </p>
               </div>
               <div className="op-card op-card-pad">
@@ -164,7 +165,7 @@ export default function Landing() {
             일단 무료로 보내보세요
           </h2>
           <p style={{ color: "var(--op-muted)", margin: "12px auto 0", fontSize: 14.5, maxWidth: 500, lineHeight: 1.7 }}>
-            스타터는 무료로 월 1,000통 — 명단이 커져도 요금은 보낸 만큼만 늘어요.
+            스타터는 무료로 월 1,000통 — 명단은 5만 명까지 그대로 두고, 요금은 보낸 만큼만 늘어요.
             이미 사이트가 있다면 <Link to="/developers" className="op-linkbtn">구독 API</Link>로
             구독 폼부터 붙여보세요.
           </p>

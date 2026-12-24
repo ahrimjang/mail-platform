@@ -48,11 +48,8 @@ export interface CompareResult {
   /** 비교 요금이 속한 구간의 상한(구독자 수). 무료 구간이면 그 상한. */
   compareTierMax: number | null;
   compareFree: boolean;
-  /** 발송량과 연락처 수를 둘 다 만족하는 가장 낮은 요금제. 없으면 null(문의). */
+  /** 월 발송량에 맞는 가장 낮은 요금제. 발송량이나 구독자 수가 요금제 범위를 넘으면 null(문의). */
   plan: PlanView | null;
-  /** 발송량만 봤을 때의 요금제 — plan 보다 낮으면 연락처 한도 때문에 한 단계 올라간 것이다. */
-  volumeOnlyPlan: PlanView | null;
-  bumpedByContacts: boolean;
   kind: CompareCase;
   /** 비교 요금 − 우리 요금. 한쪽이라도 금액이 없으면 null. */
   diff: number | null;
@@ -86,9 +83,6 @@ export function comparePrices(plans: PlanView[], subscribersInput: number, sends
   const compareTierMax = compareFree ? COMPARE_FREE.maxSubscribers : tier ? tier.maxSubscribers : null;
 
   const plan = lowestPlan(plans, volume, subscribers);
-  const volumeOnlyPlan = lowestPlan(plans, volume, null);
-  const bumpedByContacts =
-    plan != null && volumeOnlyPlan != null && volumeOnlyPlan.name !== plan.name;
 
   const ours = plan?.monthlyPriceKrw ?? null;
   let kind: CompareCase;
@@ -103,34 +97,34 @@ export function comparePrices(plans: PlanView[], subscribersInput: number, sends
   return {
     subscribers, sendsPerMonth, volume,
     comparePrice, compareTierMax, compareFree,
-    plan, volumeOnlyPlan, bumpedByContacts, kind,
+    plan, kind,
     diff: ours != null && comparePrice != null ? comparePrice - ours : null,
   };
 }
 
-/** 검증 예시 — [구독자, 월 발송 횟수, 비교 요금, 우리 요금(null = 문의), 경우, 연락처 한도로 올라갔는가]. */
-export const COMPARE_EXAMPLES: [number, number, number, number | null, CompareCase, boolean][] = [
-  [300, 2, 0, 0, "BOTH_FREE", false],
-  [300, 4, 8_900, 9_900, "PRICIER", false],
-  [500, 4, 8_900, 9_900, "PRICIER", false],
-  [800, 1, 16_000, 0, "FREE_VS_PAID", false],
-  [2_500, 1, 27_000, 9_900, "CHEAPER", false],
-  [5_000, 1, 39_000, 9_900, "CHEAPER", false],
-  [5_000, 4, 39_000, 29_000, "CHEAPER", false],
-  [10_000, 1, 52_000, 9_900, "CHEAPER", false],
-  [20_000, 1, 99_000, 29_000, "CHEAPER", false],
-  [20_000, 4, 99_000, null, "OUT_OF_RANGE", false],
-  [50_000, 1, 210_000, 29_000, "CHEAPER", false],
-  [60_000, 1, 390_000, null, "OUT_OF_RANGE", false],
+/** 검증 예시 — [구독자, 월 발송 횟수, 비교 요금, 우리 요금(null = 문의), 경우]. */
+export const COMPARE_EXAMPLES: [number, number, number, number | null, CompareCase][] = [
+  [300, 2, 0, 0, "BOTH_FREE"],
+  [300, 4, 8_900, 9_900, "PRICIER"],
+  [500, 4, 8_900, 9_900, "PRICIER"],
+  [800, 1, 16_000, 0, "FREE_VS_PAID"],
+  [2_500, 1, 27_000, 9_900, "CHEAPER"],
+  [5_000, 1, 39_000, 9_900, "CHEAPER"],
+  [5_000, 4, 39_000, 29_000, "CHEAPER"],
+  [10_000, 1, 52_000, 9_900, "CHEAPER"],
+  [20_000, 1, 99_000, 29_000, "CHEAPER"],
+  [20_000, 4, 99_000, null, "OUT_OF_RANGE"],
+  [50_000, 1, 210_000, 29_000, "CHEAPER"],
+  [60_000, 1, 390_000, null, "OUT_OF_RANGE"],
 ];
 
 /** 검증 예시를 돌려 어긋난 줄을 돌려준다(빈 배열이면 통과). */
 export function checkCompareExamples(plans: PlanView[]): string[] {
   const failures: string[] = [];
-  for (const [subs, sends, compare, ours, kind, bumped] of COMPARE_EXAMPLES) {
+  for (const [subs, sends, compare, ours, kind] of COMPARE_EXAMPLES) {
     const r = comparePrices(plans, subs, sends);
-    const got = [r.comparePrice, r.plan?.monthlyPriceKrw ?? null, r.kind, r.bumpedByContacts];
-    const want = [compare, ours, kind, bumped];
+    const got = [r.comparePrice, r.plan?.monthlyPriceKrw ?? null, r.kind];
+    const want = [compare, ours, kind];
     if (JSON.stringify(got) !== JSON.stringify(want)) {
       failures.push(`구독자 ${subs} × ${sends}회: 기대 ${JSON.stringify(want)} / 실제 ${JSON.stringify(got)}`);
     }

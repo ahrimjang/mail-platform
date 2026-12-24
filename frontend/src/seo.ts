@@ -27,7 +27,7 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
   "/pricing": {
     title: "요금제 — 보낸 만큼만 내는 이메일 발송 | Outpace",
     description:
-      "무료 스타터(월 1,000통)부터 스탠다드 9,900원, 프로 29,000원까지. 구독자 수가 아니라 월 발송량 기준이라 안 보낸 달에는 요금이 오르지 않습니다.",
+      "무료 스타터(월 1,000통)부터 스탠다드 9,900원, 프로 29,000원까지. 구독자 수가 아니라 월 발송량 기준이라 명단이 커져도 요금은 그대로입니다.",
   },
   "/pricing/calculator": {
     title: "이메일 서비스 요금 계산기 — 구독자 수 기준과 발송량 기준 비교 | Outpace",
