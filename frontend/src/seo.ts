@@ -34,6 +34,11 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
     description:
       "구독자 수와 한 달 발송 횟수를 넣으면, 구독자 수 기준 요금제와 발송량 기준 요금제의 월 요금을 나란히 계산합니다. 명단은 크고 발송은 가끔이라면 차이가 큽니다.",
   },
+  "/makers": {
+    title: "서비스를 만드는 사람들을 위한 업데이트 메일 — 구독 API, 보낸 만큼만 | Outpace",
+    description:
+      "사이드 프로젝트·1인 서비스의 업데이트 소식을 사용자에게 메일로 보내세요. 가입 폼에 API 한 줄로 구독자를 모으고, 변경 내역을 써서 보냅니다. 구독자 수가 아니라 보낸 만큼만, 월 1,000통 무료.",
+  },
   "/guide": {
     title: "사용 가이드 — 첫 뉴스레터 보내기 | Outpace",
     description:

@@ -28,6 +28,17 @@ export const GUIDES: GuideMeta[] = [
     related: ["/guide/sender-authentication", "/pricing"],
   },
   {
+    slug: "product-update-email",
+    heading: "내 서비스 업데이트 소식, 메일로 보내기",
+    title: "내 서비스 업데이트 소식을 메일로 보내는 법 — 구독 폼부터 첫 발송까지 | Outpace",
+    description:
+      "사이드 프로젝트·1인 서비스 운영자를 위한 안내. 내 사이트에 \"업데이트 소식 받기\" 폼을 붙이고, 변경 내역을 메일로 정리해 보내고, 결과를 확인하는 순서를 설명합니다. 월 1,000통까지 무료.",
+    updated: "2026년 12월 24일 기준 · 화면이 바뀌면 함께 갱신합니다",
+    label: "내 서비스 업데이트 소식, 메일로 보내기",
+    published: true,
+    related: ["/makers", "/guide/group-notice", "/pricing/calculator"],
+  },
+  {
     // 공개 보류 — 서비스 발송 메일의 실제 인증 결과(spf·dkim·dmarc pass)를 확인한 뒤 공개한다
     slug: "sender-authentication",
     heading: "SPF·DKIM·DMARC, 세 가지를 한 번에 이해하기",
@@ -53,6 +64,8 @@ const OTHER_LABELS: Record<string, string> = {
   "/pricing": "요금제",
   "/pricing/calculator": "요금 계산기",
   "/guide": "사용 가이드",
+  "/makers": "만드는 사람들을 위한 안내",
+  "/developers": "개발자 문서",
 };
 
 /** 링크를 걸어도 되는 경로인가 — 공개되지 않은 가이드 글로는 링크하지 않는다. */

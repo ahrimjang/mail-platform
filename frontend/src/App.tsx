@@ -21,6 +21,7 @@ import TextEditor from "./pages/TextEditor";
 import HtmlEditor from "./pages/HtmlEditor";
 import GuideArticle from "./pages/GuideArticle";
 import { captureSignupRef } from "./outpace/signupRef";
+import Makers from "./pages/Makers";
 import PricingCalculator from "./pages/PricingCalculator";
 import Pricing from "./pages/Pricing";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -67,6 +68,7 @@ function AppRoutes() {
       <Route path="/signup" element={<AuthOnly><Signup /></AuthOnly>} />
       {/* 요금제: 가입 전 방문자도 보는 공개 페이지 — 게이트 없음 */}
       <Route path="/pricing" element={<Pricing />} />
+      <Route path="/makers" element={<Makers />} />
       <Route path="/pricing/calculator" element={<PricingCalculator />} />
       {/* 비밀번호 재설정: 메일 링크로 진입하므로 게이트 없음 */}
       <Route path="/forgot-password" element={<AuthOnly><ForgotPassword /></AuthOnly>} />
