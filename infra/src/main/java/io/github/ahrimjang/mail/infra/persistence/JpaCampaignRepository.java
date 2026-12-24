@@ -170,6 +170,7 @@ public class JpaCampaignRepository implements CampaignRepository {
         entity.setCreatedBy(c.getCreatedBy());
         entity.setEmailId(c.getEmailId());
         entity.setReplyTo(c.getReplyTo());
+        entity.setFreePlanFooter(c.isFreePlanFooter());
         return entity;
     }
 
@@ -194,6 +195,7 @@ public class JpaCampaignRepository implements CampaignRepository {
         c.setTemplateId(e.getTemplateId());
         c.setEmailId(e.getEmailId());
         c.setReplyTo(e.getReplyTo());
+        c.setFreePlanFooter(e.isFreePlanFooter());
         c.setListId(e.getListId());
         c.setSegMinOpenPercent(e.getSegMinOpenPercent());
         c.setSegMinClickPercent(e.getSegMinClickPercent());

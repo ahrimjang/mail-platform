@@ -250,6 +250,7 @@ export default function Guide() {
           <tr><td>발송 속도 상한</td><td>5건/초</td><td>20건/초</td><td>50건/초</td><td>협의</td></tr>
           <tr><td>A/B 테스트</td><td>—</td><td>제목 A/B</td><td>본문 A/B + 승자 자동 발송</td><td>전체</td></tr>
           <tr><td>참여도 세그먼트</td><td>—</td><td>○</td><td>○</td><td>○</td></tr>
+          <tr><td>메일 하단 Outpace 표기</td><td>있음</td><td>없음</td><td>없음</td><td>없음</td></tr>
         </tbody>
       </table>
 

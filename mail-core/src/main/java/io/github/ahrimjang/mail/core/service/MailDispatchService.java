@@ -167,6 +167,7 @@ public class MailDispatchService {
         // 완성형 HTML 이면 </body> 앞에 넣는다 — 뒤에 이어 붙이면 문서 밖이라 수신거부 링크가 버려질 수 있다
         String html = trackingRewriter.appendInsideBody(trackedBody,
                 unsubscribeFooter(message.getUnsubToken())
+                        + (campaign.isFreePlanFooter() ? freePlanFooter() : "")
                         + trackingRewriter.openPixel(message.getTrackingToken(), baseUrl));
         // 본문 링크와 같은 주소를 헤더로도 내보낸다 — 메일 앱의 수신거부 버튼이 이걸 쓴다
         var options = new MailSender.Options(
@@ -225,6 +226,15 @@ public class MailDispatchService {
         return "<hr><p style=\"font-size:12px;line-height:1.7;color:#888\">"
                 + "메일 수신을 원하지 않으시면 <a href=\"" + url + "\">수신거부</a>를 눌러 주세요.<br>"
                 + "If you do not wish to receive this email, click <a href=\"" + url + "\">Unsubscribe</a>.</p>";
+    }
+
+    /**
+     * 무료 플랜 메일의 서비스 표기 — 수신거부 안내 아래 한 줄. 링크 재작성 뒤에 붙이므로 클릭 추적을
+     * 타지 않는다(고객 캠페인의 클릭 수에 섞이지 않는다). 문구는 발송 도구를 밝히는 사실 고지로만 둔다.
+     */
+    private String freePlanFooter() {
+        return "<p style=\"font-size:11px;line-height:1.6;color:#aaa;margin:6px 0 0\">"
+                + "<a href=\"" + baseUrl + "/?ref=footer\" style=\"color:#aaa\">Outpace</a> 로 보낸 메일입니다.</p>";
     }
 
     private void markSending(Campaign campaign) {

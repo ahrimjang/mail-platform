@@ -4,7 +4,7 @@ import PolicyPage from "../components/PolicyPage";
    기능 변경(수신거부·억제 처리 방식)이 있으면 반드시 함께 검토할 것. */
 export default function Terms() {
   return (
-    <PolicyPage title="이용약관" updated="2026년 8월 27일 시행">
+    <PolicyPage title="이용약관" updated="2026년 12월 24일 개정">
       <h3>제1조 (목적)</h3>
       <p>
         이 약관은 Outpace(이하 "서비스")가 제공하는 이메일 마케팅 서비스의 이용 조건과
@@ -40,6 +40,11 @@ export default function Terms() {
         서비스는 이메일 제작(에디터·템플릿), 수신자 관리, 캠페인 발송(예약·A/B 테스트
         포함), 열람·클릭 통계, 수신거부·반송 자동 처리 기능을 제공합니다. 구체적인 기능
         범위는 요금제별로 다르며 요금제 페이지에 게시합니다.
+      </p>
+      <p>
+        무료 요금제로 발송하는 이메일의 하단에는 서비스 표기("Outpace 로 보낸 메일입니다")와
+        서비스 소개 페이지로 가는 링크가 포함됩니다. 유료 요금제로 발송하는 이메일에는 포함되지
+        않습니다.
       </p>
 
       <h3>제6조 (요금과 결제)</h3>
@@ -158,6 +163,8 @@ export default function Terms() {
         2026년 8월 20일 개정: 금지 콘텐츠의 기준과 위반 시 조치 절차를 구체화하고
         (제9조 신설), 서비스가 회원 콘텐츠 및 회원-수신자 간 법률관계의 당사자가
         아님을 명시했습니다(제10조 신설). 개정 약관은 2026년 8월 27일부터 시행됩니다.
+        2026년 12월 24일 개정에서는 무료 요금제로 발송하는 이메일 하단의 서비스 표기를
+        명시했습니다(제5조).
       </p>
       <p>
         문의: <a href="mailto:support@outpacemail.com?subject=Outpace 이용약관 문의">support@outpacemail.com</a>

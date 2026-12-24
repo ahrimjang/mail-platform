@@ -327,6 +327,44 @@ class MailDispatchServiceTest {
     }
 
     @Test
+    void aFreePlanCampaign_carriesTheServiceLine_belowTheUnsubscribeNotice_untracked() throws Exception {
+        MailMessage message = queuedMessage(null);
+        Campaign free = campaign("Notice", "<p>body</p>");
+        free.setFreePlanFooter(true);
+        when(messages.claim(eq(MESSAGE_ID), any(Duration.class))).thenReturn(Optional.of(CLAIMED));
+        when(messages.findById(MESSAGE_ID)).thenReturn(Optional.of(message));
+        when(campaigns.findById(CAMPAIGN_ID)).thenReturn(Optional.of(free));
+        when(suppressions.existsByWorkspaceAndEmail(WS, RECIPIENT)).thenReturn(false);
+        when(messages.hasPendingOrSending(CAMPAIGN_ID)).thenReturn(true);
+
+        service.dispatchOne(MESSAGE_ID);
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(sender).send(eq(RECIPIENT), anyString(), body.capture(), anyString(), any(), any(), any());
+        String html = body.getValue();
+        // 랜딩으로 바로 가는 링크 — 클릭 추적 주소로 바뀌지 않는다
+        assertThat(html).contains("href=\"" + BASE_URL + "/?ref=footer\"");
+        assertThat(html).contains("로 보낸 메일입니다");
+        assertThat(html.indexOf("ref=footer")).isGreaterThan(html.indexOf("Unsubscribe"));
+    }
+
+    @Test
+    void aPaidPlanCampaign_hasNoServiceLine() throws Exception {
+        MailMessage message = queuedMessage(null);
+        when(messages.claim(eq(MESSAGE_ID), any(Duration.class))).thenReturn(Optional.of(CLAIMED));
+        when(messages.findById(MESSAGE_ID)).thenReturn(Optional.of(message));
+        when(campaigns.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign("Notice", "<p>body</p>")));
+        when(suppressions.existsByWorkspaceAndEmail(WS, RECIPIENT)).thenReturn(false);
+        when(messages.hasPendingOrSending(CAMPAIGN_ID)).thenReturn(true);
+
+        service.dispatchOne(MESSAGE_ID);
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(sender).send(eq(RECIPIENT), anyString(), body.capture(), anyString(), any(), any(), any());
+        assertThat(body.getValue()).doesNotContain("ref=footer").doesNotContain("로 보낸 메일입니다");
+    }
+
+    @Test
     void dispatchOne_assemblesTrackedHtmlWithUnsubscribeAndOpenPixel() throws Exception {
         MailMessage message = queuedMessage(null);
         when(messages.claim(eq(MESSAGE_ID), any(Duration.class))).thenReturn(Optional.of(CLAIMED));

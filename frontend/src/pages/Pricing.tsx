@@ -21,6 +21,7 @@ const PLAN_META: Record<string, { label: string; tagline: string; features: stri
       "오픈/클릭 추적과 분석 대시보드",
       "예약 발송·발송 취소",
       "수신거부·구독 관리 자동 처리",
+      "메일 하단에 \"Outpace 로 보낸 메일입니다\" 표기",
     ],
   },
   STANDARD: {
@@ -28,6 +29,7 @@ const PLAN_META: Record<string, { label: string; tagline: string; features: stri
     tagline: "뉴스레터를 정기적으로 보내는 팀",
     features: [
       "스타터의 전부, 그리고",
+      "메일 하단의 Outpace 표기 없음",
       "참여도 세그먼트 (오픈/클릭률 타겟팅)",
       "A/B 테스트 (제목 반반 발송)",
       "팀 멤버 3명",
@@ -59,6 +61,7 @@ const FEATURE_ROWS: { label: string; value: (p: PlanView) => string }[] = [
   { label: "블록 에디터·템플릿", value: () => "✓" },
   { label: "오픈/클릭 추적·분석", value: () => "✓" },
   { label: "예약 발송", value: () => "✓" },
+  { label: "메일 하단 Outpace 표기", value: (p) => (p.name === "STARTER" ? "있음" : "없음") },
   { label: "A/B 테스트 (제목)", value: (p) => (p.name === "STARTER" ? "—" : "✓") },
   { label: "A/B 테스트 (본문·템플릿)", value: (p) => (p.name === "STARTER" || p.name === "STANDARD" ? "—" : "✓") },
   { label: "승자 자동발송", value: (p) => (p.name === "STARTER" || p.name === "STANDARD" ? "—" : "✓") },

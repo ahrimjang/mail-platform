@@ -175,6 +175,10 @@ public class CampaignService {
         campaign.setEnqueuedAt(deferred ? null : now);
         campaign.setTemplateId(request.templateId());
         campaign.setReplyTo(blankToNull(request.replyTo()));
+        // 무료 플랜의 메일에는 하단에 서비스 표기가 붙는다 — 플랜은 지금 한 번만 보고 캠페인에 적어 둔다
+        // (발송 경로가 워크스페이스를 다시 읽지 않게, 그리고 등록 뒤 플랜이 바뀌어도 이 캠페인은 그대로)
+        campaign.setFreePlanFooter(planLimits.planOf(ctx.currentWorkspaceId())
+                == io.github.ahrimjang.mail.core.domain.Plan.STARTER);
         campaign.setEmailId(request.emailId());   // 캠페인-이메일 매핑 (소프트 참조)
         campaign.setListId(request.listId());
         // Campaign period: engagement observed after endsAt is dropped, so the

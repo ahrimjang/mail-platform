@@ -81,6 +81,10 @@ public class CampaignEntity {
     @Column(name = "reply_to")
     private String replyTo;
 
+    /** 무료 플랜에서 등록한 캠페인 — 메일 하단에 서비스 표기를 넣는다 (V50) */
+    @Column(name = "free_plan_footer", nullable = false)
+    private boolean freePlanFooter;
+
     /** Contact list the recipients were fanned out from; null = raw addresses. */
     private Long listId;
 
@@ -268,6 +272,14 @@ public class CampaignEntity {
 
     public void setReplyTo(String replyTo) {
         this.replyTo = replyTo;
+    }
+
+    public boolean isFreePlanFooter() {
+        return freePlanFooter;
+    }
+
+    public void setFreePlanFooter(boolean freePlanFooter) {
+        this.freePlanFooter = freePlanFooter;
     }
 
     public Long getListId() {
