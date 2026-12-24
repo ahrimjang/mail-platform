@@ -112,6 +112,20 @@ docker compose -f docker-compose.prod.yml up -d --no-build
      이 전제가 깨지므로 그 배포는 롤백 계획을 따로 적는다.
    - 롤백한 사실과 이유를 [OPS-LOG.md](OPS-LOG.md) 에 남긴다.
 
+### 오래된 배포 이미지 정리 (2026-12-24)
+
+배포마다 이미지 3종(api·worker·front)에 커밋 해시 태그가 하나씩 쌓인다. `prune-images` 워크플로
+([.github/workflows/prune-images.yml](../.github/workflows/prune-images.yml))가 최근 20개만 남기고 지운다.
+**지운 버전으로는 위 2번(이미지 태그 롤백)을 할 수 없고, 되돌릴 방법이 없다.**
+
+- **기본은 dry-run** — 매주 월요일 자동 실행과 수동 실행 모두 "남김 / 지움" 목록만 실행 로그에 찍고 아무것도 지우지 않는다.
+- **처음에는 목록부터 본다**: Actions → prune-images → Run workflow(mode = dry-run) → 로그에서 이미지별로 지워질 태그와 날짜를 확인.
+- **실제로 지우려면** 둘 중 하나: 수동 실행에서 mode 를 `delete` 로 고르거나(그 한 번만), 저장소 변수 `IMAGE_PRUNE_MODE=delete` 를 둔다(주간 자동 실행도 지운다).
+- **절대 지우지 않는 것**: `latest` 가 붙은 버전(운영이 쓰는 이미지), 최근 20개, 만든 지 7일이 안 된 버전, 저장소 변수 `IMAGE_PRUNE_PROTECT`(쉼표로 구분한 태그)에 적은 버전, 그리고 남기는 버전이 가리키는 하위 매니페스트.
+- 특정 커밋으로 돌아갈 일이 있을 것 같으면 그 커밋 해시를 `IMAGE_PRUNE_PROTECT` 에 적어 둔다.
+- 보관 개수는 저장소 변수 `IMAGE_PRUNE_KEEP`(기본 20, 5 미만은 거부).
+- `latest` 를 못 찾거나 이미지 구성을 읽지 못한 이미지는 건드리지 않고 실행이 실패로 끝난다.
+
 ## 4. 백업과 복구
 
 - **자동**: Lightsail 일일 스냅샷(03:00 KST 무렵) — 디스크 전체(DB·업로드·인증서·.env 포함)

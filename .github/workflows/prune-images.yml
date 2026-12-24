@@ -1,0 +1,47 @@
+# 오래된 배포 이미지 버전 정리 — 배포마다 쌓이는 api·worker·front 이미지에서 최근 것만 남긴다.
+#
+# 기본은 dry-run 이다: 무엇을 남기고 지울지 목록만 찍는다. 아무것도 지우지 않는다.
+# 실제 삭제는 두 방법으로만 켜진다(지운 버전으로는 롤백할 수 없다 — 되돌릴 방법이 없다):
+#   - 수동 실행에서 mode 를 delete 로 고른다
+#   - 저장소 변수 IMAGE_PRUNE_MODE 를 delete 로 둔다(주간 자동 실행에도 적용)
+# 규칙과 안전장치는 .github/scripts/prune_images.py 맨 위 설명에 있다.
+name: prune-images
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run = 목록만 / delete = 실제 삭제(되돌릴 수 없음)"
+        type: choice
+        options: [dry-run, delete]
+        default: dry-run
+      keep:
+        description: "이미지마다 남길 최근 버전 수"
+        default: "20"
+  schedule:
+    # 매주 월요일 03:17 UTC(한국 시간 낮 12:17) — 변수로 켜기 전에는 dry-run 목록만 남긴다
+    - cron: "17 3 * * 1"
+
+# 배포와 같은 concurrency 그룹에 넣지 않는다 — 대기 중인 실행은 그룹 안에서 새 실행에 밀려 취소되므로,
+# 정리 작업이 대기 중인 배포를 취소시킬 수 있다. 방금 올라온 이미지는 '만든 지 7일 미만' 규칙이 지킨다.
+concurrency:
+  group: prune-images
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이미지 버전 정리
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          MODE: ${{ inputs.mode || vars.IMAGE_PRUNE_MODE || 'dry-run' }}
+          KEEP: ${{ inputs.keep || vars.IMAGE_PRUNE_KEEP || '20' }}
+          PROTECT: ${{ vars.IMAGE_PRUNE_PROTECT }}
+        run: python3 .github/scripts/prune_images.py
