@@ -13,7 +13,7 @@ Outpace 는 명단은 크지만 자주 보내지 않는 곳에 맞습니다. 대
 
 - 커뮤니티·동호회: 회원 수천 명에게 한 달에 한두 번 공지를 보내는 곳
 - 학원·모임·단체: 개강 안내, 행사 알림처럼 필요할 때만 보내는 곳
-- 제품·오픈소스 프로젝트: 릴리스 노트와 업데이트 알림을 보내는 곳
+- 서비스를 만드는 사람(사이드 프로젝트·1인 개발자·오픈소스): 자기 서비스 사용자에게 변경 내역, 출시 공지, 점검 안내를 보내는 경우. 가입 폼에 구독 API 를 연결해 명단을 자동으로 모읍니다.
 
 반대로 구독자가 수백 명이고 매주 여러 번 보내는 경우에는 구독자 수 기준 서비스가 더 쌀 수 있습니다.
 
@@ -67,12 +67,17 @@ Outpace 는 명단은 크지만 자주 보내지 않는 곳에 맞습니다. 대
 - 구독 API: POST https://outpacemail.com/api/public/subscribe — 헤더 X-Api-Key 로 인증하고, 본문에 email(필수)·firstName·listId 를 JSON 으로 보냅니다.
 - 요금제 정보(JSON): GET https://outpacemail.com/api/plans
 - 연동 가이드: https://outpacemail.com/developers
+- 구독 API 는 모든 요금제에서 쓸 수 있습니다. 메일 작성과 발송은 콘솔에서 합니다(발송용 API 는 아직 없습니다).
+- 시작 안내: https://outpacemail.com/makers
+- 따라 하기: https://outpacemail.com/guide/product-update-email
 
 ## 페이지
 
 - [서비스 소개](https://outpacemail.com/): 무엇을 하는 서비스이고 누구에게 맞는지
 - [요금제](https://outpacemail.com/pricing): 요금제별 가격·한도·기능 비교와 자주 묻는 질문
 - [요금 계산기](https://outpacemail.com/pricing/calculator): 구독자 수와 월 발송 횟수로 구독자 수 기준 요금과 발송량 기준 요금을 나란히 계산
+- [만드는 사람들](https://outpacemail.com/makers): 사이드 프로젝트·1인 서비스의 업데이트 메일
+- [내 서비스 업데이트 소식, 메일로 보내기](https://outpacemail.com/guide/product-update-email): 구독 폼 연결부터 첫 발송까지
 - [사용 가이드](https://outpacemail.com/guide): 연락처 가져오기부터 첫 발송, 결과 확인까지
 - [모임·동호회 공지 메일 시작하기](https://outpacemail.com/guide/group-notice): 회원 명단 정리, 공지 쓰기, 시험 발송, 첫 발송 제한(50명씩), 결과 확인과 비용
 - [개발자 가이드](https://outpacemail.com/developers): 구독 API 요청·응답·오류 코드

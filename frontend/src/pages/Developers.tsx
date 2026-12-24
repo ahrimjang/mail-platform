@@ -51,6 +51,11 @@ export default function Developers() {
         </p>
 
         <article className="op-policy">
+          <p>
+            내 서비스에 "소식 받기"를 붙이려는 분은{" "}
+            <Link to="/guide/product-update-email" className="op-linkbtn">업데이트 소식 메일로 보내기</Link>부터 보세요.
+            이 문서는 구독 API 의 요청·응답 명세입니다.
+          </p>
           <h3>1. API 키 발급</h3>
           <p>
             로그인 후 <b>관리 → 구독 연동 API</b>에서 관리자(ADMIN)가 발급합니다.
@@ -135,6 +140,7 @@ app.post("/my-subscribe", async (req, res) => {
       <footer style={{ borderTop: "1px solid var(--op-border)", padding: "22px 24px", textAlign: "center",
                        fontSize: 12.5, color: "var(--op-faint)" }}>
         © 2026 Outpace · <Link to="/pricing" className="op-linkbtn" style={{ fontWeight: 600 }}>요금제</Link> ·{" "}
+        <Link to="/makers" className="op-linkbtn" style={{ fontWeight: 600 }}>만드는 사람들</Link> ·{" "}
         <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
         <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}
         <a className="op-linkbtn" style={{ fontWeight: 600 }} href="mailto:support@outpacemail.com?subject=Outpace 문의">문의</a>

@@ -113,7 +113,8 @@ export default function Landing() {
                 <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>제품 · 오픈소스 공지</h3>
                 <p style={{ margin: 0, fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.75 }}>
                   릴리스 노트, 업데이트 알림. 사이트에 <Link to="/developers" className="op-linkbtn">구독 API</Link>로
-                  폼만 붙이면 명단이 자동으로 쌓입니다.
+                  폼만 붙이면 명단이 자동으로 쌓입니다.{" "}
+                  <Link to="/makers" className="op-linkbtn">만드는 사람들을 위한 안내 →</Link>
                 </p>
               </div>
             </div>
@@ -181,6 +182,7 @@ export default function Landing() {
                        fontSize: 12.5, color: "var(--op-faint)" }}>
         © 2026 Outpace · <Link to="/guide" className="op-linkbtn" style={{ fontWeight: 600 }}>사용 가이드</Link> ·{" "}
         <Link to="/pricing" className="op-linkbtn" style={{ fontWeight: 600 }}>요금제</Link> ·{" "}
+<Link to="/makers" className="op-linkbtn" style={{ fontWeight: 600 }}>만드는 사람들</Link> ·{" "}
         <Link to="/developers" className="op-linkbtn" style={{ fontWeight: 600 }}>구독 API</Link> ·{" "}
         <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
         <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}

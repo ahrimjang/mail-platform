@@ -39,7 +39,7 @@ export default function GuideArticle() {
 
       {content.closing && <Markdown source={content.closing} />}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "14px 0 0" }}>
-        <Link className="op-btn op-btn-sm" to={token ? "/" : "/signup"}>{token ? "대시보드로 가기" : "무료로 시작하기"}</Link>
+        <Link className="op-btn op-btn-sm" to={token ? "/" : `/signup?ref=guide-${meta.slug}`}>{token ? "대시보드로 가기" : "무료로 시작하기"}</Link>
         <Link className="op-btn op-btn-sm op-btn-ghost" to="/guide">사용 가이드 전체 보기</Link>
       </div>
 

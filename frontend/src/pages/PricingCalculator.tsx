@@ -288,7 +288,7 @@ export default function PricingCalculator() {
               발송 횟수를 바꿔 보세요. 구독자 수 기준 요금은 그대로이고, Outpace 요금만 움직입니다.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
-              <Link className="op-btn op-btn-sm" to={token ? "/" : "/signup"}>
+              <Link className="op-btn op-btn-sm" to={token ? "/" : "/signup?ref=calc"}>
                 {token ? "대시보드로 가기" : "무료로 시작하기"}
               </Link>
               <Link className="op-btn op-btn-sm op-btn-ghost" to="/pricing">요금제 자세히 보기</Link>
