@@ -6,8 +6,8 @@ import type { PlanView } from "../types";
    (index.html 의 구조화 데이터, public/llms.txt 와 같은 묶음). 화면은 로드 후 API 값으로 갱신된다.
    요금제 페이지와 요금 계산기가 같이 쓴다. */
 export const PLAN_FALLBACK: PlanView[] = [
-  { name: "STARTER", monthlyPriceKrw: 0, monthlySendLimit: 1_000, contactLimit: 500, memberLimit: 1, sendRateCap: 5 },
-  { name: "STANDARD", monthlyPriceKrw: 9_900, monthlySendLimit: 10_000, contactLimit: 5_000, memberLimit: 3, sendRateCap: 20 },
+  { name: "STARTER", monthlyPriceKrw: 0, monthlySendLimit: 1_000, contactLimit: 50_000, memberLimit: 1, sendRateCap: 5 },
+  { name: "STANDARD", monthlyPriceKrw: 9_900, monthlySendLimit: 10_000, contactLimit: 50_000, memberLimit: 3, sendRateCap: 20 },
   { name: "PRO", monthlyPriceKrw: 29_000, monthlySendLimit: 50_000, contactLimit: 50_000, memberLimit: 10, sendRateCap: 50 },
   { name: "ENTERPRISE", monthlyPriceKrw: null, monthlySendLimit: null, contactLimit: null, memberLimit: null, sendRateCap: null },
 ];

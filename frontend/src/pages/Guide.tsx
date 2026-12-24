@@ -231,8 +231,8 @@ export default function Guide() {
 
       <Anchor id="plans">8. 요금과 한도</Anchor>
       <p>
-        과금 기준은 <b>월 발송량</b> 하나입니다 — 구독자 수가 아니라 실제로 보낸 만큼. 연락처·멤버 수는 요금이 아니라
-        플랜별 한도로만 작동해요. 자세한 정책과 결제는 <Link to="/pricing" className="op-linkbtn">요금제</Link> 페이지에,
+        과금 기준은 <b>월 발송량</b> 하나입니다 — 구독자 수가 아니라 실제로 보낸 만큼. 연락처는 요금제와 관계없이 50,000명까지
+        저장할 수 있고, 멤버 수는 플랜별 한도로만 작동해요. 자세한 정책과 결제는 <Link to="/pricing" className="op-linkbtn">요금제</Link> 페이지에,
         내 명단 크기로 얼마가 되는지는 <Link to="/pricing/calculator" className="op-linkbtn">요금 계산기</Link>에.
       </p>
       <p>
@@ -245,7 +245,7 @@ export default function Guide() {
         <tbody>
           <tr><td>월 요금</td><td>무료</td><td>9,900원</td><td>29,000원</td><td>협의</td></tr>
           <tr><td>월 발송</td><td>1,000통</td><td>10,000통</td><td>50,000통</td><td>협의</td></tr>
-          <tr><td>연락처</td><td>500명</td><td>5,000명</td><td>50,000명</td><td>협의</td></tr>
+          <tr><td>연락처</td><td>50,000명</td><td>50,000명</td><td>50,000명</td><td>협의</td></tr>
           <tr><td>멤버</td><td>1명</td><td>3명</td><td>10명</td><td>협의</td></tr>
           <tr><td>발송 속도 상한</td><td>5건/초</td><td>20건/초</td><td>50건/초</td><td>협의</td></tr>
           <tr><td>A/B 테스트</td><td>—</td><td>제목 A/B</td><td>본문 A/B + 승자 자동 발송</td><td>전체</td></tr>

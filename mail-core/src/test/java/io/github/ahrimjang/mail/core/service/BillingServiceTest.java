@@ -136,9 +136,21 @@ class BillingServiceTest {
     }
 
     @Test
+    void aLargeList_doesNotBlockGoingBackToTheFreePlan() {
+        // 연락처 한도는 전 플랜 같다 — 2만 명 명단을 가진 워크스페이스도 무료 플랜으로 내려갈 수 있다
+        workspace.setPlan(Plan.PRO);
+        when(contacts.countByWorkspace(WS)).thenReturn(20_000L);
+        when(users.countByWorkspaceId(WS)).thenReturn(1L);
+
+        service.changePlan("STARTER");
+
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
+    }
+
+    @Test
     void downgrade_isBlockedWhenUsageExceedsTheTargetLimits() {
         workspace.setPlan(Plan.PRO);
-        when(contacts.countByWorkspace(WS)).thenReturn(2_000L);    // 스타터 한도 500 초과
+        when(contacts.countByWorkspace(WS)).thenReturn(60_000L);   // 연락처 한도 50,000 초과
 
         assertThatThrownBy(() -> service.changePlan("STARTER"))
                 .isInstanceOf(IllegalStateException.class)

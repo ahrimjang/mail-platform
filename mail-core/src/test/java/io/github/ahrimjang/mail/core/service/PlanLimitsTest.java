@@ -84,7 +84,7 @@ class PlanLimitsTest {
 
     @Test
     void contacts_capacityIsTheGapBetweenLimitAndCurrent() {
-        when(contacts.countByWorkspace(WS)).thenReturn(498L);
+        when(contacts.countByWorkspace(WS)).thenReturn(49_998L);   // 한도 50,000 에서 2명 남음
 
         assertThatCode(() -> limits.assertContactsAddable(WS, 2)).doesNotThrowAnyException();
         assertThatThrownBy(() -> limits.assertContactsAddable(WS, 3))

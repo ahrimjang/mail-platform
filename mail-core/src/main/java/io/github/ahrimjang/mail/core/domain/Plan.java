@@ -8,8 +8,10 @@ package io.github.ahrimjang.mail.core.domain;
  */
 public enum Plan {
 
-    STARTER(1_000L, 500L, 1, 5, 0),
-    STANDARD(10_000L, 5_000L, 3, 20, 9_900),
+    // 연락처 한도는 전 플랜 같다 — 요금은 저장한 연락처 수가 아니라 보낸 통수로만 갈린다.
+    // (명단이 큰 워크스페이스도 안 보내는 달에는 무료 플랜으로 내려갈 수 있어야 한다)
+    STARTER(1_000L, 50_000L, 1, 5, 0),
+    STANDARD(10_000L, 50_000L, 3, 20, 9_900),
     PRO(50_000L, 50_000L, 10, 50, 29_000),
     ENTERPRISE(null, null, null, null, null);
 
