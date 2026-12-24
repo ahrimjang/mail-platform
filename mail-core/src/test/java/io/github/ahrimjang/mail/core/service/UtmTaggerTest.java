@@ -21,6 +21,13 @@ class UtmTaggerTest {
     }
 
     @Test
+    void theHashOfANumericEntity_isNotTakenForAFragment() {
+        // &#38; 는 이스케이프된 & 다 — 그 # 에서 주소를 자르면 매개변수가 조각으로 밀려난다
+        assertThat(UtmTagger.tag("<a href=\"https://shop.example/p?a=1&#38;b=2#top\">x</a>", "spring"))
+                .isEqualTo("<a href=\"https://shop.example/p?a=1&#38;b=2&" + UTM + "spring#top\">x</a>");
+    }
+
+    @Test
     void aLinkThatAlreadyHasUtm_isLeftAlone() {
         String html = "<a href=\"https://shop.example/?utm_source=newsletter\">x</a>"
                 + "<a href=\"https://shop.example/?a=1&amp;utm_campaign=mine\">y</a>";

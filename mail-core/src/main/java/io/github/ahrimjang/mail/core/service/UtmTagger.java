@@ -21,6 +21,8 @@ public final class UtmTagger {
     private static final Pattern HREF = Pattern.compile("href=\"(https?://[^\"]+)\"");
     private static final Pattern HAS_UTM = Pattern.compile("[?&](?:amp;)?utm_[a-z]+=", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern FRAGMENT = Pattern.compile("(?<!&)#");
+
     private UtmTagger() {
     }
 
@@ -29,8 +31,8 @@ public final class UtmTagger {
         if (html == null || campaignName == null || campaignName.isBlank()) {
             return html;
         }
-        // 구분자는 날것의 & 로 붙인다 — 발송 때 클릭 추적이 href 값을 글자 그대로 목적지로 쓰기 때문에,
-        // &amp; 로 적으면 최종 주소에 그 글자가 그대로 남는다.
+        // 구분자는 날것의 & 로 붙인다. 발송 때 클릭 추적(TrackingRewriter)이 &amp; 를 & 로 풀어 주므로
+        // 어느 쪽으로 적어도 최종 주소는 같다 — 이미 등록된 캠페인과 같은 모양을 유지한다.
         String params = "utm_source=" + SOURCE + "&utm_medium=" + MEDIUM
                 + "&utm_campaign=" + URLEncoder.encode(campaignName.trim(), StandardCharsets.UTF_8);
         Matcher m = HREF.matcher(html);
@@ -47,7 +49,9 @@ public final class UtmTagger {
             return url;
         }
         // #조각은 맨 뒤에 남아야 한다 — 매개변수는 그 앞에 넣는다
-        int hash = url.indexOf('#');
+        // &#38; 같은 숫자 엔티티의 # 은 조각이 아니다(속성 값이라 & 가 엔티티로 적혀 있을 수 있다)
+        Matcher fragmentStart = FRAGMENT.matcher(url);
+        int hash = fragmentStart.find() ? fragmentStart.start() : -1;
         String base = hash >= 0 ? url.substring(0, hash) : url;
         String fragment = hash >= 0 ? url.substring(hash) : "";
         String joiner = base.contains("?") ? (base.endsWith("?") || base.endsWith("&") ? "" : "&") : "?";

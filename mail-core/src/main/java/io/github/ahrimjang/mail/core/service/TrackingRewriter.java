@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 public class TrackingRewriter {
 
     private static final Pattern HREF = Pattern.compile("href=\"(https?://[^\"]+)\"");
+    private static final Pattern AMP_ENTITY = Pattern.compile("&(?:amp|#0*38|#[xX]0*26);", Pattern.CASE_INSENSITIVE);
     /** 닫는 body 태그 — 대소문자·공백 변형(`</BODY >`)까지 받는다. */
     private static final Pattern BODY_END = Pattern.compile("</\\s*body\\s*>", Pattern.CASE_INSENSITIVE);
 
@@ -33,7 +34,9 @@ public class TrackingRewriter {
         Matcher matcher = HREF.matcher(html);
         StringBuilder out = new StringBuilder();
         while (matcher.find()) {
-            String url = matcher.group(1);
+            // href 값은 HTML 속성이라 & 가 &amp; 로 적혀 있는 것이 정상이다(블록·텍스트 에디터가 그렇게 만든다).
+            // 그대로 목적지로 쓰면 리다이렉트 주소에 "&amp;" 글자가 남아 두 번째 매개변수부터 깨진다.
+            String url = unescapeAmpersand(matcher.group(1));
             String encoded = URLEncoder.encode(url, StandardCharsets.UTF_8);
             String sig = signer.sign(trackingToken, url);
             String replacement = "href=\"" + baseUrl + "/api/track/click/" + trackingToken
@@ -42,6 +45,15 @@ public class TrackingRewriter {
         }
         matcher.appendTail(out);
         return out.toString();
+    }
+
+    /**
+     * 속성 값 안의 이스케이프된 앰퍼샌드({@code &amp;}, {@code &#38;}, {@code &#x26;})를 {@code &} 로 되돌린다.
+     * 주소에서 의미가 달라지는 것은 이 하나뿐이라 다른 엔티티는 건드리지 않는다. 한 번만 푼다 —
+     * {@code &amp;amp;} 는 {@code &amp;} 가 된다(브라우저가 속성을 읽는 방식과 같다).
+     */
+    static String unescapeAmpersand(String value) {
+        return AMP_ENTITY.matcher(value).replaceAll("&");
     }
 
     /**

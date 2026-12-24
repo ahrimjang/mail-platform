@@ -29,6 +29,27 @@ class TrackingRewriterTest {
     }
 
     @Test
+    void rewriteLinks_unescapesAmpersandSoRedirectTargetKeepsItsParameters() {
+        // 에디터가 만든 본문은 href 안의 & 를 &amp; 로 적는다 — 목적지는 원래 주소여야 한다
+        String url = "https://example.com/page?a=1&b=2&c=3";
+        String html = "<a href=\"https://example.com/page?a=1&amp;b=2&#38;c=3\">go</a>";
+
+        String out = rewriter.rewriteLinks(html, TOKEN, BASE_URL);
+
+        assertThat(out).isEqualTo(
+                "<a href=\"" + BASE_URL + "/api/track/click/" + TOKEN
+                        + "?u=" + URLEncoder.encode(url, StandardCharsets.UTF_8)
+                        + "&s=" + signer.sign(TOKEN, url) + "\">go</a>");
+    }
+
+    @Test
+    void unescapeAmpersand_decodesOnceAndLeavesOtherTextAlone() {
+        assertThat(TrackingRewriter.unescapeAmpersand("a=1&AMP;b=2&#x26;c=3&#038;d=4")).isEqualTo("a=1&b=2&c=3&d=4");
+        assertThat(TrackingRewriter.unescapeAmpersand("q=%26amp%3B&amp;amp;x")).isEqualTo("q=%26amp%3B&amp;x");
+        assertThat(TrackingRewriter.unescapeAmpersand("a=1&b=2&ampere=3")).isEqualTo("a=1&b=2&ampere=3");
+    }
+
+    @Test
     void rewriteLinks_rewritesEveryHttpLink() {
         String html = "<a href=\"https://a.example\">a</a> <a href=\"http://b.example\">b</a>";
 
