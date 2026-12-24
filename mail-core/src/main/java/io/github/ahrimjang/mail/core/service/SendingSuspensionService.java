@@ -54,11 +54,22 @@ public class SendingSuspensionService {
     private final MailMessageRepository messages;
     private final SuppressionRepository suppressions;
 
+    /** 탈퇴 신청 중인 워크스페이스도 새 발송을 받지 않는다 — 같은 게이트에서 함께 본다(없으면 건너뜀). */
+    private final WorkspaceClosureService closures;
+
     public SendingSuspensionService(WorkspaceRepository workspaces, MailMessageRepository messages,
                                     SuppressionRepository suppressions) {
+        this(workspaces, messages, suppressions, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SendingSuspensionService(WorkspaceRepository workspaces, MailMessageRepository messages,
+                                    SuppressionRepository suppressions,
+                                    @org.springframework.context.annotation.Lazy WorkspaceClosureService closures) {
         this.workspaces = workspaces;
         this.messages = messages;
         this.suppressions = suppressions;
+        this.closures = closures;
     }
 
     /** 워커 경로: 바운스/컴플레인 반영 직후 호출 — 임계 초과 시 정지 처리(멱등). */
@@ -137,6 +148,9 @@ public class SendingSuspensionService {
 
     /** 발송 경로 게이트 — 정지된 워크스페이스는 409 로 이어지는 IllegalStateException. */
     public void assertNotSuspended(Long workspaceId) {
+        if (closures != null) {
+            closures.assertNotClosing(workspaceId);
+        }
         workspaces.findById(workspaceId)
                 .filter(Workspace::isSendingSuspended)
                 .ifPresent(w -> {

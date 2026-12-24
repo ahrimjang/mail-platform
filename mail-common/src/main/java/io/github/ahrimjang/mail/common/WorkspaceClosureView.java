@@ -1,0 +1,17 @@
+package io.github.ahrimjang.mail.common;
+
+import java.time.Instant;
+
+/**
+ * 워크스페이스 탈퇴(삭제) 신청 상태.
+ *
+ * @param requested   탈퇴를 신청한 상태인가
+ * @param requestedAt 신청 시각(신청하지 않았으면 null)
+ * @param purgeAfter  이 시각까지 취소할 수 있다 — 이후 삭제 대상이 된다
+ * @param requestedBy 신청한 관리자의 이메일
+ * @param graceDays   유예 기간(일)
+ * @param paidPlan    지금 유료 요금제인가 — 신청 화면이 결제 관련 안내를 띄운다
+ */
+public record WorkspaceClosureView(boolean requested, Instant requestedAt, Instant purgeAfter,
+                                   String requestedBy, int graceDays, boolean paidPlan) {
+}

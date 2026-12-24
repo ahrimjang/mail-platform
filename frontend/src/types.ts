@@ -325,6 +325,16 @@ export interface PlanChangeResult {
   effectiveDate: string | null;   // YYYY-MM-DD
 }
 
+// 워크스페이스 탈퇴(삭제) 신청 상태 (mail-common WorkspaceClosureView 미러)
+export interface WorkspaceClosureView {
+  requested: boolean;
+  requestedAt: string | null;
+  purgeAfter: string | null;   // 이 시각까지 취소 가능
+  requestedBy: string | null;
+  graceDays: number;
+  paidPlan: boolean;           // 지금 유료 요금제인가
+}
+
 // 로그인 상태의 비밀번호 변경 요청 (mail-common PasswordChangeRequest 미러)
 export interface PasswordChangeRequest {
   currentPassword: string;

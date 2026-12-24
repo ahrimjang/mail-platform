@@ -151,6 +151,8 @@ services:
       # 시스템 메일(가입 인증·재설정)의 From — SES 검증 도메인이어야 한다
       APP_MAIL_SYSTEM_FROM: ${APP_MAIL_SYSTEM_FROM:-no-reply@outpacemail.com}
       APP_BETA_SIGNUP_CAP: ${APP_BETA_SIGNUP_CAP:-0}
+      # 워크스페이스 탈퇴 유예 기간(일) — 신청 뒤 이 기간 안에는 취소할 수 있다
+      APP_CLOSURE_GRACE_DAYS: ${APP_CLOSURE_GRACE_DAYS:-7}
       APP_MAIL_WARMUP_ENABLED: ${APP_MAIL_WARMUP_ENABLED:-true}
       # 플랫폼 운영자(/ops) 부트스트랩 — 쉼표 구분 이메일, 기동 시 부여(멱등)
       APP_PLATFORM_OPERATORS: ${APP_PLATFORM_OPERATORS:-}
@@ -220,6 +222,8 @@ services:
       APP_CONSOLE_URL: ${APP_CONSOLE_URL:-http://localhost}
       # 데이터 보존 — 13개월 지난 참여 이벤트 원본 정리. 기본은 모의 실행(지울 건수만 로그).
       # 실제 삭제는 백업을 확인한 뒤 .env 에서 delete 로(되돌릴 수 없다). off 로 끌 수 있다.
+      APP_CLOSURE_PURGE_MODE: ${APP_CLOSURE_PURGE_MODE:-dry-run}
+      APP_CLOSURE_GRACE_DAYS: ${APP_CLOSURE_GRACE_DAYS:-7}
       APP_RETENTION_MODE: ${APP_RETENTION_MODE:-dry-run}
       APP_RETENTION_EVENT_MONTHS: ${APP_RETENTION_EVENT_MONTHS:-13}
     depends_on:

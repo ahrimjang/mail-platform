@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import WorkspaceClosureCard from "../components/WorkspaceClosureCard";
 import Portal from "../components/Portal";
 import { useAuth } from "../outpace/auth";
 import type { AdSettingsView, InviteView, PaymentView, UsageSnapshotView, WorkspaceUserView, WorkspaceView } from "../types";
@@ -776,6 +777,8 @@ export default function WorkspaceSettings() {
           <div className="op-list-row"><span className="meta">멤버를 불러오는 중이에요…</span></div>
         )}
       </div>
+
+      {workspace && <WorkspaceClosureCard workspaceName={workspace.name} />}
 
       {adding && <AddMemberModal onClose={() => setAdding(false)} onSaved={refresh} />}
     </div>

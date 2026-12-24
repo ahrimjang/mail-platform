@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../outpace/auth";
 import PasswordChangeModal from "./PasswordChangeModal";
-import type { BillingStatusView, NotificationFeedView } from "../types";
+import type { BillingStatusView, NotificationFeedView, WorkspaceClosureView } from "../types";
 
 /** "2026-12-25" → "12월 25일" (배너용 — 연도는 생략) */
 function fmtDay(iso: string): string {
@@ -42,6 +42,14 @@ export default function AppShell() {
   const [resent, setResent] = useState(false);
   // 결제 실패 배너 — 정기결제가 밀려 있을 때만 값이 있다. 인증 배너와 같은 박자로 재확인
   const [billing, setBilling] = useState<BillingStatusView | null>(null);
+  // 워크스페이스 삭제를 신청한 상태면 모든 멤버에게 상단에서 알린다
+  const [closure, setClosure] = useState<WorkspaceClosureView | null>(null);
+  useEffect(() => {
+    api("/api/workspace/closure")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: WorkspaceClosureView | null) => setClosure(d && d.requested ? d : null))
+      .catch(() => {});
+  }, [pathname]);
   // 모바일 햄버거 — 720px 이하에서 op-navlinks 가 숨고 이 드로어가 대신한다
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // 플랫폼 운영자 — "운영" 메뉴 노출 여부. 세션당 한 번 조회(권한은 서버가 매 호출 검사)
@@ -285,6 +293,22 @@ export default function AppShell() {
                            fontWeight: 700, color: "#7f1d1d", textDecoration: "underline", padding: 0 }}>
             결제 카드 확인
           </button>
+        </div>
+      )}
+      {closure && (
+        <div style={{ background: "#fee2e2", borderBottom: "1px solid #fca5a5", padding: "9px 24px",
+                      fontSize: 13, textAlign: "center", color: "#7f1d1d" }}>
+          이 워크스페이스는 삭제를 신청한 상태예요 —{" "}
+          <b>{closure.purgeAfter ? fmtDay(closure.purgeAfter) : ""}</b>까지 취소할 수 있고, 그동안 새 캠페인은 등록할 수 없습니다.
+          {role === "ADMIN" && (
+            <>{" "}
+              <button onClick={() => nav("/settings")}
+                      style={{ background: "none", border: "none", cursor: "pointer", font: "inherit",
+                               fontWeight: 700, color: "#7f1d1d", textDecoration: "underline", padding: 0 }}>
+                삭제 신청 취소
+              </button>
+            </>
+          )}
         </div>
       )}
       <main className="op-main">

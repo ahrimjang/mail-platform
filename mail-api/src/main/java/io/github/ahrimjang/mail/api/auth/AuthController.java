@@ -29,13 +29,16 @@ public class AuthController {
     private final io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist;
     private final io.github.ahrimjang.mail.core.service.MemberInviteService invites;
     private final io.github.ahrimjang.mail.core.service.SignupRefService signupRefs;
+    private final io.github.ahrimjang.mail.core.service.WorkspaceClosureService closures;
 
     public AuthController(AuthService authService,
                           io.github.ahrimjang.mail.core.service.PasswordResetService passwordReset,
                           io.github.ahrimjang.mail.core.service.EmailVerificationService emailVerification,
                           io.github.ahrimjang.mail.core.service.SignupWaitlistService waitlist,
                           io.github.ahrimjang.mail.core.service.MemberInviteService invites,
-                          io.github.ahrimjang.mail.core.service.SignupRefService signupRefs) {
+                          io.github.ahrimjang.mail.core.service.SignupRefService signupRefs,
+                          io.github.ahrimjang.mail.core.service.WorkspaceClosureService closures) {
+        this.closures = closures;
         this.signupRefs = signupRefs;
         this.waitlist = waitlist;
         this.invites = invites;
@@ -108,6 +111,7 @@ public class AuthController {
     @PostMapping("/google")
     public AuthResponse google(@RequestBody io.github.ahrimjang.mail.common.GoogleLoginRequest request) {
         AuthResponse response = authService.loginWithGoogle(request.idToken());
+        closures.assertLoginAllowed(response.email());   // 탈퇴 유예가 끝난 워크스페이스는 들어올 수 없다
         // 즉석 가입으로 방금 생긴 워크스페이스에만 남는다 — 기존 계정의 로그인은 건드리지 않는다
         signupRefs.record(response.email(), request.ref());
         return response;
@@ -116,7 +120,9 @@ public class AuthController {
     /** Authenticate an existing user and return a freshly issued token. */
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request, HttpServletRequest http) {
-        return authService.login(request, clientIp(http));
+        AuthResponse response = authService.login(request, clientIp(http));
+        closures.assertLoginAllowed(response.email());   // 탈퇴 유예가 끝난 워크스페이스는 들어올 수 없다
+        return response;
     }
 
     /**
