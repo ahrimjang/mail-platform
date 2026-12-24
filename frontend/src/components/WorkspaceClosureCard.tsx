@@ -29,6 +29,7 @@ export default function WorkspaceClosureCard({ workspaceName }: { workspaceName:
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setState(data as WorkspaceClosureView);
+        window.dispatchEvent(new Event("op:closure-changed"));   // 상단 안내 띠를 바로 맞춘다
         setConfirmName("");
         setNoRefundOk(false);
       } else {

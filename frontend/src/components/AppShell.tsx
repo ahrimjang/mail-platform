@@ -45,10 +45,16 @@ export default function AppShell() {
   // 워크스페이스 삭제를 신청한 상태면 모든 멤버에게 상단에서 알린다
   const [closure, setClosure] = useState<WorkspaceClosureView | null>(null);
   useEffect(() => {
-    api("/api/workspace/closure")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: WorkspaceClosureView | null) => setClosure(d && d.requested ? d : null))
-      .catch(() => {});
+    const load = () => {
+      api("/api/workspace/closure")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: WorkspaceClosureView | null) => setClosure(d && d.requested ? d : null))
+        .catch(() => {});
+    };
+    load();
+    // 관리 화면에서 방금 신청·취소했으면 화면 이동 없이도 띠를 맞춘다
+    window.addEventListener("op:closure-changed", load);
+    return () => window.removeEventListener("op:closure-changed", load);
   }, [pathname]);
   // 모바일 햄버거 — 720px 이하에서 op-navlinks 가 숨고 이 드로어가 대신한다
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -299,7 +305,7 @@ export default function AppShell() {
         <div style={{ background: "#fee2e2", borderBottom: "1px solid #fca5a5", padding: "9px 24px",
                       fontSize: 13, textAlign: "center", color: "#7f1d1d" }}>
           이 워크스페이스는 삭제를 신청한 상태예요 —{" "}
-          <b>{closure.purgeAfter ? fmtDay(closure.purgeAfter) : ""}</b>까지 취소할 수 있고, 그동안 새 캠페인 등록과 구독 API 수신이 멈춥니다.
+          <b>{closure.purgeAfter ? new Date(closure.purgeAfter).toLocaleDateString("ko-KR") : ""}</b>까지 취소할 수 있고, 그동안 새 캠페인 등록과 구독 API 수신이 멈춥니다.
           {role === "ADMIN" && (
             <>{" "}
               <button onClick={() => nav("/settings")}

@@ -240,19 +240,22 @@ export default function Guide() {
         <b> 상향</b>은 새 요금제 월정액을 즉시 결제하고 바로 적용되며, <b>하향과 해지</b>는 추가 결제 없이 예약되어 다음
         결제일부터 적용됩니다(그 전까지 취소 가능). 월 발송량이 한도의 80%와 100%에 닿으면 관리자에게 알림과 메일로 알려드려요.
       </p>
-      <table>
-        <thead><tr><th></th><th>스타터</th><th>스탠다드</th><th>프로</th><th>엔터프라이즈</th></tr></thead>
-        <tbody>
-          <tr><td>월 요금</td><td>무료</td><td>9,900원</td><td>29,000원</td><td>협의</td></tr>
-          <tr><td>월 발송</td><td>1,000통</td><td>10,000통</td><td>50,000통</td><td>협의</td></tr>
-          <tr><td>연락처</td><td>50,000명</td><td>50,000명</td><td>50,000명</td><td>협의</td></tr>
-          <tr><td>멤버</td><td>1명</td><td>3명</td><td>10명</td><td>협의</td></tr>
-          <tr><td>발송 속도 상한</td><td>5건/초</td><td>20건/초</td><td>50건/초</td><td>협의</td></tr>
-          <tr><td>A/B 테스트</td><td>—</td><td>제목 A/B</td><td>본문 A/B + 승자 자동 발송</td><td>전체</td></tr>
-          <tr><td>참여도 세그먼트</td><td>—</td><td>○</td><td>○</td><td>○</td></tr>
-          <tr><td>메일 하단 Outpace 표기</td><td>있음</td><td>없음</td><td>없음</td><td>없음</td></tr>
-        </tbody>
-      </table>
+      {/* 열이 많아 좍은 화면에서는 표만 가로로 밀게 한다(페이지 전체가 밀리지 않게) */}
+      <div style={{ overflowX: "auto" }}>
+        <table>
+          <thead><tr><th></th><th>스타터</th><th>스탠다드</th><th>프로</th><th>엔터프라이즈</th></tr></thead>
+          <tbody>
+            <tr><td>월 요금</td><td>무료</td><td>9,900원</td><td>29,000원</td><td>협의</td></tr>
+            <tr><td>월 발송</td><td>1,000통</td><td>10,000통</td><td>50,000통</td><td>협의</td></tr>
+            <tr><td>연락처</td><td>50,000명</td><td>50,000명</td><td>50,000명</td><td>협의</td></tr>
+            <tr><td>멤버</td><td>1명</td><td>3명</td><td>10명</td><td>협의</td></tr>
+            <tr><td>발송 속도 상한</td><td>5건/초</td><td>20건/초</td><td>50건/초</td><td>협의</td></tr>
+            <tr><td>A/B 테스트</td><td>—</td><td>제목 A/B</td><td>본문 A/B + 승자 자동 발송</td><td>전체</td></tr>
+            <tr><td>참여도 세그먼트</td><td>—</td><td>○</td><td>○</td><td>○</td></tr>
+            <tr><td>메일 하단 Outpace 표기</td><td>있음</td><td>없음</td><td>없음</td><td>없음</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <Anchor id="faq">자주 묻는 것</Anchor>
       <p><b>왜 50명까지만 보내지나요?</b> 워밍업 중이라서요(5절). 두어 번 나눠 보내 누적 200통이 되면 풀립니다. 반송 많은 명단으로 발송 평판이 상하는 걸 막기 위한 장치입니다.</p>
