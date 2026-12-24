@@ -113,12 +113,24 @@ public class PublicSubscriptionService {
      *
      * @param clientIp 신청자의 IP — 동의 증빙으로 남긴다(모르면 null)
      */
+    /** 탈퇴 신청 여부 판정 — 생성자를 건드리지 않으려고 따로 주입받는다(없으면 검사하지 않는다). */
+    private WorkspaceClosureService closures;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setClosures(WorkspaceClosureService closures) {
+        this.closures = closures;
+    }
+
     public Outcome subscribe(String apiKey, SubscribeRequest request, String clientIp) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new InvalidApiKeyException();
         }
         Workspace workspace = workspaces.findByApiKey(apiKey)
                 .orElseThrow(InvalidApiKeyException::new);
+        // 삭제를 신청한 워크스페이스는 새 구독을 받지 않는다 — 없는 키와 같게 답한다
+        if (closures != null && closures.isClosing(workspace.getId())) {
+            throw new InvalidApiKeyException();
+        }
         if (request.email() == null || !request.email().contains("@")) {
             throw new IllegalArgumentException("valid email is required");
         }

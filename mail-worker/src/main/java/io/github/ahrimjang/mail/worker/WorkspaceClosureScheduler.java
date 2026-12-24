@@ -9,8 +9,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 탈퇴 유예가 끝난 워크스페이스를 하루 한 번 로그로 보고한다 — 판단은 {@link WorkspaceClosureService} 에 있다.
- * 이 작업은 데이터를 지우지 않는다(파기 작업은 보존 범위가 정해진 뒤에 붙인다).
+ * 탈퇴 유예가 끝난 워크스페이스를 하루 한 번 처리한다 — 판단과 파기는 {@link WorkspaceClosureService} 에 있다.
+ * 기본(dry-run)은 대상을 로그로 보고만 한다. 실제 파기는 APP_CLOSURE_PURGE_MODE=delete 일 때만(되돌릴 수 없다).
+ * 부팅 시에는 돌리지 않는다(배포 시각에 삭제가 돌지 않게).
  */
 @Component
 public class WorkspaceClosureScheduler {
@@ -25,7 +26,7 @@ public class WorkspaceClosureScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void announce() {
-        log.info("탈퇴 삭제 대상 보고: {} (APP_CLOSURE_PURGE_MODE = off | dry-run | delete — 어떤 값이어도 지금은 지우지 않는다)",
+        log.info("탈퇴 워크스페이스 처리: {} (APP_CLOSURE_PURGE_MODE = off | dry-run | delete)",
                 closures.purgeMode());
     }
 
@@ -33,7 +34,7 @@ public class WorkspaceClosureScheduler {
     public void run() {
         int due = closures.reportDue();
         if (due > 0) {
-            log.info("탈퇴 삭제 대상 {}건 — 운영자 확인 필요", due);
+            log.info("탈퇴 삭제 대상 {}건 처리({})", due, closures.purgeMode());
         }
     }
 }

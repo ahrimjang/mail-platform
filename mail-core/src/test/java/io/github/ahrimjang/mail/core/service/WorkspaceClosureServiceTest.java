@@ -2,6 +2,12 @@ package io.github.ahrimjang.mail.core.service;
 
 import io.github.ahrimjang.mail.core.domain.User;
 import io.github.ahrimjang.mail.core.domain.Workspace;
+import io.github.ahrimjang.mail.core.domain.Plan;
+import io.github.ahrimjang.mail.core.domain.Subscription;
+import io.github.ahrimjang.mail.core.port.CampaignRepository;
+import io.github.ahrimjang.mail.core.port.MailMessageRepository;
+import io.github.ahrimjang.mail.core.port.MailSender;
+import io.github.ahrimjang.mail.core.port.SubscriptionRepository;
 import io.github.ahrimjang.mail.core.port.UserRepository;
 import io.github.ahrimjang.mail.core.port.WorkspaceClosureRepository;
 import io.github.ahrimjang.mail.core.port.WorkspaceClosureRepository.Closure;
@@ -41,12 +47,23 @@ class WorkspaceClosureServiceTest {
     @Mock private WorkspaceRepository workspaces;
     @Mock private UserRepository users;
     @Mock private WorkspaceContext ctx;
+    @Mock private CampaignRepository campaigns;
+    @Mock private MailMessageRepository messages;
+    @Mock private SubscriptionRepository subscriptions;
+    @Mock private MailSender sender;
 
     private WorkspaceClosureService service;
 
+    private WorkspaceClosureService service(String purgeMode) {
+        return new WorkspaceClosureService(closures, workspaces, users, campaigns, messages, subscriptions,
+                sender, ctx, 7, purgeMode, "https://console.example");
+    }
+
     @BeforeEach
     void setUp() {
-        service = new WorkspaceClosureService(closures, workspaces, users, ctx, 7, "dry-run");
+        service = service("dry-run");
+        lenient().when(subscriptions.find(WS)).thenReturn(Optional.empty());
+        lenient().when(closures.find(WS)).thenReturn(Optional.empty());
         lenient().when(ctx.currentWorkspaceId()).thenReturn(WS);
         lenient().when(ctx.currentUserEmail()).thenReturn(ADMIN);
         lenient().when(ctx.isAdmin()).thenReturn(true);
@@ -74,6 +91,53 @@ class WorkspaceClosureServiceTest {
         ArgumentCaptor<Instant> deadline = ArgumentCaptor.forClass(Instant.class);
         verify(closures).request(eq(WS), eq(ADMIN), now.capture(), deadline.capture());
         assertThat(Duration.between(now.getValue(), deadline.getValue())).isEqualTo(Duration.ofDays(7));
+    }
+
+    @Test
+    void whileACampaignIsSending_theRequestIsRefused() {
+        when(closures.countActiveCampaigns(WS)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.request("우리 동호회")).isInstanceOf(IllegalStateException.class);
+        verify(closures, never()).request(any(), any(), any(), any());
+    }
+
+    @Test
+    void aRequest_cancelsScheduledCampaigns_andTellsEveryAdmin() throws Exception {
+        when(closures.request(eq(WS), eq(ADMIN), any(), any())).thenReturn(true);
+        when(closures.findScheduledCampaignIds(WS)).thenReturn(List.of(11L, 12L));
+        when(campaigns.claimForCancel(11L)).thenReturn(true);
+        when(campaigns.claimForCancel(12L)).thenReturn(false);   // 그 사이 풀려 나갔다 — 건드리지 않는다
+        when(closures.findAdminEmails(WS)).thenReturn(List.of(ADMIN, "other@example.com"));
+
+        service.request("우리 동호회");
+
+        verify(messages).cancelPendingByCampaign(11L);
+        verify(messages, never()).cancelPendingByCampaign(12L);
+        verify(sender).send(eq(ADMIN), any(), any(), any(), any(), any());
+        verify(sender).send(eq("other@example.com"), any(), any(), any(), any(), any());
+        verify(subscriptions, never()).setPendingPlan(any(), any());
+    }
+
+    @Test
+    void withASubscription_theNoRefundNoticeMustBeAcknowledged_thenCancellationIsScheduled() {
+        when(subscriptions.find(WS)).thenReturn(Optional.of(org.mockito.Mockito.mock(Subscription.class)));
+
+        assertThatThrownBy(() -> service.request("우리 동호회", null)).isInstanceOf(IllegalArgumentException.class);
+        verify(closures, never()).request(any(), any(), any(), any());
+
+        when(closures.request(eq(WS), eq(ADMIN), any(), any())).thenReturn(true);
+        service.request("우리 동호회", true);
+        verify(subscriptions).setPendingPlan(WS, Plan.STARTER);
+    }
+
+    @Test
+    void requestingAgain_doesNothingTwice() {
+        when(closures.find(WS)).thenReturn(Optional.of(closure(Instant.now().plusSeconds(3600))));
+
+        service.request("우리 동호회");
+
+        verify(closures, never()).request(any(), any(), any(), any());
+        verify(closures, never()).findScheduledCampaignIds(any());
     }
 
     @Test
@@ -125,20 +189,39 @@ class WorkspaceClosureServiceTest {
     }
 
     @Test
-    void theReport_listsDueWorkspaces_andNeverDeletes_evenInDeleteMode() {
-        service = new WorkspaceClosureService(closures, workspaces, users, ctx, 7, "delete");
+    void byDefault_theReportListsDueWorkspaces_andDeletesNothing() {
         when(closures.findDue(any(), anyInt())).thenReturn(List.of(closure(Instant.now().minusSeconds(60))));
         when(closures.footprint(WS)).thenReturn(new Footprint("우리 동호회", "PRO", 2, 300, 4, 900, 1, true));
 
         assertThat(service.reportDue()).isEqualTo(1);
-        // 저장소에는 지우는 메서드가 없다 — 조회 둘만 불린다
-        verify(closures).findDue(any(), anyInt());
-        verify(closures).footprint(WS);
+        verify(closures, never()).purge(any(), any());
+    }
+
+    @Test
+    void onlyInDeleteMode_dueWorkspacesArePurged() {
+        service = service("delete");
+        when(closures.findDue(any(), anyInt())).thenReturn(List.of(closure(Instant.now().minusSeconds(60))));
+        when(closures.footprint(WS)).thenReturn(new Footprint("우리 동호회", "PRO", 2, 300, 4, 900, 1, true));
+        when(closures.purge(eq(WS), any())).thenReturn(
+                new WorkspaceClosureRepository.PurgeResult(true, 1_234, List.of("a.png")));
+
+        assertThat(service.reportDue()).isEqualTo(1);
+        verify(closures).purge(eq(WS), any());
+    }
+
+    @Test
+    void aFailedPurge_doesNotStopTheRun() {
+        service = service("delete");
+        when(closures.findDue(any(), anyInt())).thenReturn(List.of(closure(Instant.now().minusSeconds(60))));
+        when(closures.footprint(WS)).thenReturn(new Footprint("우리 동호회", "PRO", 2, 300, 4, 900, 1, true));
+        when(closures.purge(eq(WS), any())).thenThrow(new IllegalStateException("db"));
+
+        assertThatCode(() -> service.reportDue()).doesNotThrowAnyException();
     }
 
     @Test
     void whenTurnedOff_theReportDoesNothing() {
-        service = new WorkspaceClosureService(closures, workspaces, users, ctx, 7, "off");
+        service = service("off");
 
         assertThat(service.reportDue()).isZero();
         verify(closures, never()).findDue(any(), anyInt());

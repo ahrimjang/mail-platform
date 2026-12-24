@@ -332,7 +332,7 @@ export interface WorkspaceClosureView {
   purgeAfter: string | null;   // 이 시각까지 취소 가능
   requestedBy: string | null;
   graceDays: number;
-  paidPlan: boolean;           // 지금 유료 요금제인가
+  paidPlan: boolean;           // 정기 결제 중인가(환불 안내 확인을 받는다)
 }
 
 // 로그인 상태의 비밀번호 변경 요청 (mail-common PasswordChangeRequest 미러)

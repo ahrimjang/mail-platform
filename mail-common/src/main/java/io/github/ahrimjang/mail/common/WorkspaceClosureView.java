@@ -10,7 +10,7 @@ import java.time.Instant;
  * @param purgeAfter  이 시각까지 취소할 수 있다 — 이후 삭제 대상이 된다
  * @param requestedBy 신청한 관리자의 이메일
  * @param graceDays   유예 기간(일)
- * @param paidPlan    지금 유료 요금제인가 — 신청 화면이 결제 관련 안내를 띄운다
+ * @param paidPlan    정기 결제 중인가 — 신청 화면이 "남은 기간은 환불되지 않는다" 확인을 받는다
  */
 public record WorkspaceClosureView(boolean requested, Instant requestedAt, Instant purgeAfter,
                                    String requestedBy, int graceDays, boolean paidPlan) {

@@ -34,7 +34,7 @@ public class WorkspaceClosureController {
 
     @PostMapping
     public WorkspaceClosureView request(@RequestBody WorkspaceClosureRequest request) {
-        return closures.request(request.confirmName());
+        return closures.request(request.confirmName(), request.acknowledgeNoRefund());
     }
 
     @DeleteMapping

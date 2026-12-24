@@ -299,7 +299,7 @@ export default function AppShell() {
         <div style={{ background: "#fee2e2", borderBottom: "1px solid #fca5a5", padding: "9px 24px",
                       fontSize: 13, textAlign: "center", color: "#7f1d1d" }}>
           이 워크스페이스는 삭제를 신청한 상태예요 —{" "}
-          <b>{closure.purgeAfter ? fmtDay(closure.purgeAfter) : ""}</b>까지 취소할 수 있고, 그동안 새 캠페인은 등록할 수 없습니다.
+          <b>{closure.purgeAfter ? fmtDay(closure.purgeAfter) : ""}</b>까지 취소할 수 있고, 그동안 새 캠페인 등록과 구독 API 수신이 멈춥니다.
           {role === "ADMIN" && (
             <>{" "}
               <button onClick={() => nav("/settings")}

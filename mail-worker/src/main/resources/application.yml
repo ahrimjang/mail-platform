@@ -116,8 +116,8 @@ app:
     renewal-enabled: ${APP_BILLING_RENEWAL_ENABLED:false}
     renewal-cron: ${APP_BILLING_RENEWAL_CRON:0 5 9-18 * * *}
   closure:
-    # 워크스페이스 탈퇴 — 유예가 끝난 삭제 대상을 하루 한 번 로그로 보고한다(WorkspaceClosureScheduler).
-    # 지금은 어떤 값이어도 데이터를 지우지 않는다(파기 작업 미구현). off 면 보고도 하지 않는다.
+    # 워크스페이스 탈퇴 — 유예가 끝난 삭제 대상을 하루 한 번 처리한다(WorkspaceClosureScheduler).
+    # off = 아무것도 안 함 · dry-run = 대상과 규모만 로그 · delete = 실제 파기(되돌릴 수 없다).
     purge-mode: ${APP_CLOSURE_PURGE_MODE:dry-run}
     grace-days: ${APP_CLOSURE_GRACE_DAYS:7}
   retention:
