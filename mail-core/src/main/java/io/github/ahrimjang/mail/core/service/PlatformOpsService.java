@@ -286,12 +286,22 @@ public class PlatformOpsService {
         return rowOf(w, loadStats());
     }
 
-    /** 구독 API 키 폐기 — 유출 신고 등. 테넌트는 관리 화면에서 재발급한다. */
+    /** 키 저장소 — 생성자를 건드리지 않으려고 따로 주입받는다(운영에서는 항상 있다). */
+    private io.github.ahrimjang.mail.core.port.ApiKeyRepository apiKeys;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setApiKeys(io.github.ahrimjang.mail.core.port.ApiKeyRepository apiKeys) {
+        this.apiKeys = apiKeys;
+    }
+
+    /** API 키 폐기 — 유출 신고 등. 워크스페이스의 키를 전부 폐기한다. 테넌트는 관리 화면에서 다시 발급한다. */
     public OpsWorkspaceRow revokeApiKey(Long id, String reason) {
         requireOperator();
         String why = requireReason(reason);
         Workspace w = requireWorkspace(id);
-        if (w.getApiKey() == null) {
+        // 이 워크스페이스의 살아 있는 키를 전부 폐기한다(예전 구독 키 컬럼도 함께 비운다)
+        int revoked = apiKeys == null ? 0 : apiKeys.revokeAll(id, java.time.Instant.now());
+        if (revoked == 0 && w.getApiKey() == null) {
             throw new IllegalStateException("발급된 API 키가 없습니다.");
         }
         w.setApiKey(null);
@@ -442,7 +452,7 @@ public class PlatformOpsService {
                          Map<Long, User> owner, Map<Long, Long> memberCount, Map<Long, String> pastDue) {
     }
 
-    private static OpsWorkspaceRow rowOf(Workspace w, Stats s) {
+    private OpsWorkspaceRow rowOf(Workspace w, Stats s) {
         long[] win = s.window().getOrDefault(w.getId(), new long[2]);
         User owner = s.owner().get(w.getId());
         return new OpsWorkspaceRow(
@@ -455,7 +465,8 @@ public class PlatformOpsService {
                 win[0], win[1],
                 s.lastActivity().get(w.getId()),
                 w.getSendingSuspendedAt(), w.getSuspensionReason(),
-                w.getBillingKey() != null, w.getApiKey() != null,
+                w.getBillingKey() != null,
+                apiKeys != null ? apiKeys.countActive(w.getId()) > 0 : w.getApiKey() != null,
                 s.pastDue().get(w.getId()));
     }
 

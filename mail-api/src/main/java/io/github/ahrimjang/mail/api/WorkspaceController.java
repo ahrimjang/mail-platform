@@ -33,27 +33,33 @@ public class WorkspaceController {
     private final WorkspaceService workspace;
     private final io.github.ahrimjang.mail.core.service.UsageSnapshotService usageSnapshots;
     private final io.github.ahrimjang.mail.core.service.PublicSubscriptionService subscriptions;
+    private final io.github.ahrimjang.mail.core.service.ApiKeyService apiKeys;
 
     public WorkspaceController(WorkspaceService workspace,
                                io.github.ahrimjang.mail.core.service.UsageSnapshotService usageSnapshots,
-                               io.github.ahrimjang.mail.core.service.PublicSubscriptionService subscriptions) {
+                               io.github.ahrimjang.mail.core.service.PublicSubscriptionService subscriptions,
+                               io.github.ahrimjang.mail.core.service.ApiKeyService apiKeys) {
+        this.apiKeys = apiKeys;
         this.workspace = workspace;
         this.usageSnapshots = usageSnapshots;
         this.subscriptions = subscriptions;
     }
 
-    /** 구독 연동 API 키 조회 (ADMIN) — null 이면 미발급. */
+    /**
+     * 예전 화면용 주소 — 키 전체는 더 이상 다시 보여 주지 않는다(항상 null).
+     * 키 목록은 {@code /api/workspace/api-keys} 가 맡는다.
+     */
     @GetMapping("/api-key")
     public java.util.Map<String, String> apiKey() {
         java.util.Map<String, String> body = new java.util.HashMap<>();
-        body.put("apiKey", subscriptions.currentApiKey());
+        body.put("apiKey", null);
         return body;
     }
 
-    /** 구독 연동 API 키 발급/재발급 (ADMIN) — 재발급 시 이전 키는 즉시 무효. */
+    /** 예전 화면용 주소 — "구독" 권한의 새 키를 하나 발급한다(기존 키는 폐기하지 않는다). */
     @PostMapping("/api-key")
     public java.util.Map<String, String> issueApiKey() {
-        return java.util.Map.of("apiKey", subscriptions.issueApiKey());
+        return java.util.Map.of("apiKey", apiKeys.issue("구독 키", java.util.List.of("subscribe")).key());
     }
 
     /** 월 마감 청구 이력 — 마감 시점에 고정된 사용량/플랜/청구액 (ADMIN). */

@@ -134,6 +134,8 @@ public class JdbcWorkspaceClosureRepository implements WorkspaceClosureRepositor
                 "delete from workspace_send_buckets where workspace_id = ?",
                 "delete from workspace_signup_refs where workspace_id = ?",
                 "delete from workspace_invites where workspace_id = ?",
+                "delete from api_key_audit where workspace_id = ?",
+                "delete from api_keys where workspace_id = ?",
                 // 자동 결제 대상에서 뺀다 — 파기된 워크스페이스에 청구가 가지 않게
                 "delete from workspace_subscriptions where workspace_id = ?",
                 "delete from password_reset_tokens where user_id in " + usersOf,

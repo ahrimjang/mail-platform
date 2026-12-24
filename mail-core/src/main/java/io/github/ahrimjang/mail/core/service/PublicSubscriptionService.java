@@ -113,6 +113,14 @@ public class PublicSubscriptionService {
      *
      * @param clientIp 신청자의 IP — 동의 증빙으로 남긴다(모르면 null)
      */
+    /** 키 검증 — 운영에서는 항상 주입된다. 없을 때(단위 테스트)만 예전 컬럼 조회로 돈다. */
+    private ApiKeyService apiKeys;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setApiKeys(ApiKeyService apiKeys) {
+        this.apiKeys = apiKeys;
+    }
+
     /** 탈퇴 신청 여부 판정 — 생성자를 건드리지 않으려고 따로 주입받는다(없으면 검사하지 않는다). */
     private WorkspaceClosureService closures;
 
@@ -125,7 +133,29 @@ public class PublicSubscriptionService {
         if (apiKey == null || apiKey.isBlank()) {
             throw new InvalidApiKeyException();
         }
-        Workspace workspace = workspaces.findByApiKey(apiKey)
+        // 키 확인 — 키 테이블에서 해시로 찾고 "구독" 권한을 본다(예전 구독 키도 같은 표로 옮겨져 있다)
+        ApiKeyService.Principal principal = apiKeys == null ? null
+                : apiKeys.authenticate(apiKey, ApiKeyService.SUBSCRIBE);
+        if (principal == null) {
+            return subscribeAs(null, apiKey, request, clientIp);
+        }
+        // 호출 기록 — 주소 원문 대신 해시만, 결과와 함께 남긴다
+        String digestSource = request.email() == null ? null : request.email().trim().toLowerCase();
+        try {
+            Outcome outcome = subscribeAs(principal, apiKey, request, clientIp);
+            apiKeys.recordCall(principal, "subscribe", digestSource, outcome.name(), null);
+            return outcome;
+        } catch (RuntimeException e) {
+            apiKeys.recordCall(principal, "subscribe", digestSource, "REJECTED", null);
+            throw e;
+        }
+    }
+
+    private Outcome subscribeAs(ApiKeyService.Principal principal, String apiKey, SubscribeRequest request,
+                                String clientIp) {
+        Workspace workspace = (principal == null
+                ? workspaces.findByApiKey(apiKey)
+                : workspaces.findById(principal.workspaceId()))
                 .orElseThrow(InvalidApiKeyException::new);
         // 삭제를 신청한 워크스페이스는 새 구독을 받지 않는다 — 없는 키와 같게 답한다
         if (closures != null && closures.isClosing(workspace.getId())) {

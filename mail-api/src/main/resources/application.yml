@@ -55,6 +55,9 @@ app:
   # 운영 표식 — true 이면 개발 기본 시크릿이 그대로일 때 기동을 실패시킨다(SecretsGuard).
   # 프로드 compose 가 켠다. 로컬(false)은 무설정 동작 유지.
   require-secrets: ${APP_REQUIRE_SECRETS:false}
+  # API 키의 "발송" 권한 — 기본 꺼짐. 꺼져 있으면 발송 권한 키를 발급할 수 없고, 이미 있는 키의 발송 권한도 통하지 않는다.
+  api:
+    send-scope-enabled: ${APP_API_SEND_SCOPE_ENABLED:false}
   # 워크스페이스 삭제(탈퇴) 신청을 받는가 — 기본 꺼짐. 켜면 관리 화면에 "워크스페이스 삭제" 카드가 뜬다.
   account-deletion:
     enabled: ${APP_ACCOUNT_DELETION_ENABLED:false}

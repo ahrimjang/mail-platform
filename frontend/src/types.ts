@@ -325,6 +325,27 @@ export interface PlanChangeResult {
   effectiveDate: string | null;   // YYYY-MM-DD
 }
 
+// API 키 (mail-common ApiKeyView · ApiKeyListView · IssuedApiKeyView 미러) — 키 전체는 발급 응답에서만 온다
+export interface ApiKeyView {
+  id: number;
+  name: string;
+  prefix: string;            // 키의 앞부분(화면에서 구분용)
+  scopes: string[];          // subscribe · read · draft · send
+  ownerEmail: string | null; // 발급한 사람(옮겨 온 키는 null)
+  migrated: boolean;         // 예전 구독 API 키에서 옮겨 온 키
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+export interface ApiKeyListView {
+  keys: ApiKeyView[];
+  limit: number;
+  sendScopeEnabled: boolean; // 발송 권한을 줄 수 있는가(플랫폼 설정)
+}
+export interface IssuedApiKeyView {
+  key: string;
+  info: ApiKeyView;
+}
+
 // 워크스페이스 탈퇴(삭제) 신청 상태 (mail-common WorkspaceClosureView 미러)
 export interface WorkspaceClosureView {
   available: boolean;          // 삭제 신청 기능이 열려 있는가(운영 설정)

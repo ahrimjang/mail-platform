@@ -19,7 +19,7 @@ public class JdbcWorkspaceProfileRepository implements WorkspaceProfileRepositor
     public WorkspaceProfileView find(Long workspaceId) {
         return jdbc.queryForObject("""
                 select p.workspace_id is not null as asked, p.purpose,
-                       w.api_key is not null as api_key_issued,
+                       exists (select 1 from api_keys k where k.workspace_id = w.id and k.revoked_at is null) as api_key_issued,
                        (select count(*) from contact_lists l where l.workspace_id = w.id) as list_count,
                        coalesce((select s.double_opt_in from workspace_subscription_settings s
                                   where s.workspace_id = w.id), false) as double_opt_in
