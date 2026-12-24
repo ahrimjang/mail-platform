@@ -42,7 +42,8 @@ export default function WorkspaceClosureCard({ workspaceName }: { workspaceName:
     }
   }
 
-  if (!state) return null;
+  // 기능이 닫혀 있으면 카드를 보이지 않는다(이미 신청된 상태면 취소할 수 있게 보인다)
+  if (!state || (!state.available && !state.requested)) return null;
   const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("ko-KR") : "");
   const ready = confirmName.trim() === workspaceName.trim() && (!state.paidPlan || noRefundOk);
 

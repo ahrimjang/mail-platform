@@ -75,6 +75,16 @@ class WorkspaceClosureServiceTest {
     }
 
     @Test
+    void whenTheFeatureIsOff_noNewRequestIsTaken() {
+        service = new WorkspaceClosureService(closures, workspaces, users, campaigns, messages, subscriptions,
+                sender, ctx, 7, "dry-run", "https://console.example", false);
+
+        assertThat(service.status().available()).isFalse();
+        assertThatThrownBy(() -> service.request("우리 동호회")).isInstanceOf(IllegalStateException.class);
+        verify(closures, never()).request(any(), any(), any(), any());
+    }
+
+    @Test
     void aRequest_needsTheExactWorkspaceName() {
         assertThatThrownBy(() -> service.request("우리동호회"))
                 .isInstanceOf(IllegalArgumentException.class);

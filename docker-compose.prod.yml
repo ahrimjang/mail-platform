@@ -151,6 +151,8 @@ services:
       # 시스템 메일(가입 인증·재설정)의 From — SES 검증 도메인이어야 한다
       APP_MAIL_SYSTEM_FROM: ${APP_MAIL_SYSTEM_FROM:-no-reply@outpacemail.com}
       APP_BETA_SIGNUP_CAP: ${APP_BETA_SIGNUP_CAP:-0}
+      # 워크스페이스 삭제(탈퇴) 신청 — 기본 꺼짐. 켜면 관리 화면에서 신청을 받는다
+      APP_ACCOUNT_DELETION_ENABLED: ${APP_ACCOUNT_DELETION_ENABLED:-false}
       # 워크스페이스 탈퇴 유예 기간(일) — 신청 뒤 이 기간 안에는 취소할 수 있다
       APP_CLOSURE_GRACE_DAYS: ${APP_CLOSURE_GRACE_DAYS:-7}
       APP_MAIL_WARMUP_ENABLED: ${APP_MAIL_WARMUP_ENABLED:-true}

@@ -327,6 +327,7 @@ export interface PlanChangeResult {
 
 // 워크스페이스 탈퇴(삭제) 신청 상태 (mail-common WorkspaceClosureView 미러)
 export interface WorkspaceClosureView {
+  available: boolean;          // 삭제 신청 기능이 열려 있는가(운영 설정)
   requested: boolean;
   requestedAt: string | null;
   purgeAfter: string | null;   // 이 시각까지 취소 가능

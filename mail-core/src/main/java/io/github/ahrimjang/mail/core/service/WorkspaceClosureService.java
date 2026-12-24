@@ -55,7 +55,23 @@ public class WorkspaceClosureService {
     private final int graceDays;
     private final String purgeMode;
     private final String consoleUrl;
+    /** 삭제 신청을 받는가 — 꺼져 있으면(기본) 새 신청을 받지 않는다. 이미 들어온 신청의 조회·취소는 된다. */
+    private final boolean enabled;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public WorkspaceClosureService(WorkspaceClosureRepository closures, WorkspaceRepository workspaces,
+                                   UserRepository users, CampaignRepository campaigns,
+                                   MailMessageRepository messages, SubscriptionRepository subscriptions,
+                                   MailSender sender, WorkspaceContext ctx,
+                                   @Value("${app.closure.grace-days:7}") int graceDays,
+                                   @Value("${app.closure.purge-mode:dry-run}") String purgeMode,
+                                   @Value("${app.console-url:http://localhost:5175}") String consoleUrl,
+                                   @Value("${app.account-deletion.enabled:false}") boolean enabled) {
+        this(closures, workspaces, users, campaigns, messages, subscriptions, sender, ctx, graceDays, purgeMode,
+                consoleUrl, enabled, null);
+    }
+
+    /** 테스트용 — 기능이 켜진 상태. */
     public WorkspaceClosureService(WorkspaceClosureRepository closures, WorkspaceRepository workspaces,
                                    UserRepository users, CampaignRepository campaigns,
                                    MailMessageRepository messages, SubscriptionRepository subscriptions,
@@ -63,6 +79,16 @@ public class WorkspaceClosureService {
                                    @Value("${app.closure.grace-days:7}") int graceDays,
                                    @Value("${app.closure.purge-mode:dry-run}") String purgeMode,
                                    @Value("${app.console-url:http://localhost:5175}") String consoleUrl) {
+        this(closures, workspaces, users, campaigns, messages, subscriptions, sender, ctx, graceDays, purgeMode,
+                consoleUrl, true, null);
+    }
+
+    private WorkspaceClosureService(WorkspaceClosureRepository closures, WorkspaceRepository workspaces,
+                                    UserRepository users, CampaignRepository campaigns,
+                                    MailMessageRepository messages, SubscriptionRepository subscriptions,
+                                    MailSender sender, WorkspaceContext ctx, int graceDays, String purgeMode,
+                                    String consoleUrl, boolean enabled, Void marker) {
+        this.enabled = enabled;
         this.closures = closures;
         this.workspaces = workspaces;
         this.users = users;
@@ -84,9 +110,9 @@ public class WorkspaceClosureService {
         // 정기 결제 중인가 — 운영자가 부여한 유료 플랜은 청구가 없으므로 해당하지 않는다
         boolean paid = subscriptions.find(ws).isPresent();
         return closures.find(ws)
-                .map(c -> new WorkspaceClosureView(true, c.requestedAt(), c.purgeAfter(), c.requestedBy(),
+                .map(c -> new WorkspaceClosureView(enabled, true, c.requestedAt(), c.purgeAfter(), c.requestedBy(),
                         graceDays, paid))
-                .orElseGet(() -> new WorkspaceClosureView(false, null, null, null, graceDays, paid));
+                .orElseGet(() -> new WorkspaceClosureView(enabled, false, null, null, null, graceDays, paid));
     }
 
     public WorkspaceClosureView request(String confirmName) {
@@ -96,6 +122,9 @@ public class WorkspaceClosureService {
     /** 탈퇴 신청 (ADMIN) — 워크스페이스 이름을 그대로 입력해야 한다. 이미 신청돼 있으면 기한은 그대로다. */
     public WorkspaceClosureView request(String confirmName, Boolean acknowledgeNoRefund) {
         requireAdmin();
+        if (!enabled) {
+            throw new IllegalStateException("워크스페이스 삭제 신청은 아직 열려 있지 않아요. support@outpacemail.com 으로 문의해 주세요.");
+        }
         Long ws = ctx.currentWorkspaceId();
         Workspace workspace = workspaces.findById(ws)
                 .orElseThrow(() -> new NoSuchElementException("워크스페이스를 찾을 수 없습니다."));
