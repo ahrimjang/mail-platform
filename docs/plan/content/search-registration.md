@@ -6,7 +6,7 @@
 
 ## 언제 하나
 
-**도구 ①(`/tools/consent-recheck`)과 도구 모음(`/tools`)이 배포된 뒤.** 그 전에 등록해도 되지만, 새 페이지가 사이트맵에 들어간 뒤에 제출해야 한 번에 끝난다.
+**명단 정리기(`/tools/list-cleaner`)와 도구 모음(`/tools`)이 배포된 뒤.**(수신동의 기한 계산기는 법률 검토 뒤 공개 — 2026-12-28 결정) 그 전에 등록해도 되지만, 새 페이지가 사이트맵에 들어간 뒤에 제출해야 한 번에 끝난다.
 
 ## 준비 — 개발 쪽에 값 하나씩 전달
 
@@ -28,7 +28,7 @@ DNS 레코드로 확인하는 방법도 있다(Cloudflare 에 TXT 레코드 추�
 4. 배포 뒤 "확인".
 5. 왼쪽 메뉴의 **Sitemaps** → `sitemap.xml` 입력 → 제출.
 6. 상단의 **URL 검사**에 아래 주소를 하나씩 넣고 "색인 생성 요청"(하루에 요청할 수 있는 수에 제한이 있다 — 이 순서로):
-   - `https://outpacemail.com/tools/consent-recheck`
+   - `https://outpacemail.com/tools/list-cleaner`
    - `https://outpacemail.com/tools`
    - `https://outpacemail.com/pricing/calculator`
    - `https://outpacemail.com/makers`
@@ -48,7 +48,7 @@ DNS 레코드로 확인하는 방법도 있다(Cloudflare 에 TXT 레코드 추�
 | 구글 서치 콘솔 → 실적 | 지난 7일 노출 수·클릭 수, 노출이 생긴 검색어 상위 5개, 노출이 생긴 페이지 | 그대로 |
 | 구글 서치 콘솔 → 페이지(색인 생성) | 색인된 페이지 수, 색인되지 않은 이유 | 그대로 |
 | 네이버 서치어드바이저 → 리포트 | 수집·색인 현황, 검색 노출·클릭 | 그대로 |
-| /ops 퍼널 | 가입, 유입 경로별(`tool-consent`, `calc`, `makers`, `footer`), 유료 알림·변경 내역 알림 신청 | 그대로 |
+| /ops 퍼널 | 가입, 유입 경로별(`tool-list`, `calc`, `makers`, `footer`), 유료 알림·변경 내역 알림 신청 | 그대로 |
 
 검색어에는 개인정보가 없으니 그대로 알려 주면 된다. 기획이 [MONETIZATION-OPTIONS.md](../MONETIZATION-OPTIONS.md) 7.4 의 표에 기록한다.
 
