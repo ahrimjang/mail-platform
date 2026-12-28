@@ -42,8 +42,18 @@ public record OpsFunnelView(
      * @param graduated     누적 발송 200통 이상(워밍업 졸업)
      * @param cardRegistered 결제 카드 등록
      * @param paid          승인된 결제 1건 이상(유료 전환)
+     * @param apiKeyIssued  API 키를 직접 발급함(예전 구독 키에서 옮겨 온 것은 세지 않는다)
+     * @param subscribeApiUsed 구독 API 를 1회 이상 호출함
+     * @param paidInterest  로그인 상태에서 유료 요금제 알림을 신청함(비로그인 신청은 워크스페이스를 몰라 여기 없다)
      */
     public record Week(String weekStart, long signups, long verified, long withContact,
-                       long firstSend, long graduated, long cardRegistered, long paid) {
+                       long firstSend, long graduated, long cardRegistered, long paid,
+                       long apiKeyIssued, long subscribeApiUsed, long paidInterest) {
+
+        /** 세 칸(API 키·구독 API·유료 알림) 도입 이전 시그니처 호환. */
+        public Week(String weekStart, long signups, long verified, long withContact,
+                    long firstSend, long graduated, long cardRegistered, long paid) {
+            this(weekStart, signups, verified, withContact, firstSend, graduated, cardRegistered, paid, 0, 0, 0);
+        }
     }
 }

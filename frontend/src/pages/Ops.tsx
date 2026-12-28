@@ -288,13 +288,16 @@ function SignalsTab({ onForbidden }: { onForbidden: (reason: string) => void }) 
 const FUNNEL_STEPS: { key: keyof Omit<OpsFunnelWeek, "weekStart">; label: string }[] = [
   { key: "signups", label: "가입" },
   { key: "verified", label: "이메일 인증" },
+  { key: "apiKeyIssued", label: "API 키 발급" },
+  { key: "subscribeApiUsed", label: "구독 API 호출" },
   { key: "withContact", label: "연락처 등록" },
   { key: "firstSend", label: "첫 발송" },
   { key: "graduated", label: "200통 누적" },
   { key: "cardRegistered", label: "카드 등록" },
   { key: "paid", label: "유료 전환" },
+  { key: "paidInterest", label: "유료 알림 신청" },
 ];
-const FUNNEL_COLS = "120px repeat(7, minmax(70px, 1fr))";
+const FUNNEL_COLS = "120px repeat(10, minmax(72px, 1fr))";
 
 function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsFunnelView>("/api/ops/funnel", onForbidden);

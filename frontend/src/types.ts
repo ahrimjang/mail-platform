@@ -472,6 +472,9 @@ export interface OpsFunnelWeek {
   graduated: number;        // 누적 200통 이상(워밍업 졸업)
   cardRegistered: number;   // 결제 카드 등록
   paid: number;             // 승인된 결제 1건 이상
+  apiKeyIssued: number;     // API 키를 직접 발급함
+  subscribeApiUsed: number; // 구독 API 1회 이상 호출
+  paidInterest: number;     // 로그인 상태에서 유료 요금제 알림 신청
 }
 export interface OpsFunnelView {
   weeks: OpsFunnelWeek[];

@@ -33,7 +33,14 @@ public class JdbcPlatformFunnelRepository implements PlatformFunnelRepository {
                    count(*) filter (where s.sent >= ?) as graduated,
                    count(*) filter (where w.billing_key is not null) as card_registered,
                    count(*) filter (where exists (
-                       select 1 from payments p where p.workspace_id = w.id and p.status = 'APPROVED')) as paid
+                       select 1 from payments p where p.workspace_id = w.id and p.status = 'APPROVED')) as paid,
+                   count(*) filter (where exists (
+                       select 1 from api_keys k where k.workspace_id = w.id and k.migrated = false)) as api_key_issued,
+                   count(*) filter (where exists (
+                       select 1 from api_key_audit a where a.workspace_id = w.id and a.action = 'subscribe'
+                          and a.outcome <> 'REJECTED')) as subscribe_api_used,
+                   count(*) filter (where exists (
+                       select 1 from paid_plan_interest pi where pi.workspace_id = w.id)) as paid_interest
               from workspaces w
               left join lateral (
                        select count(*) as sent
@@ -47,7 +54,8 @@ public class JdbcPlatformFunnelRepository implements PlatformFunnelRepository {
             rs.getString("week_start"),
             rs.getLong("signups"), rs.getLong("verified"), rs.getLong("with_contact"),
             rs.getLong("first_send"), rs.getLong("graduated"),
-            rs.getLong("card_registered"), rs.getLong("paid"));
+            rs.getLong("card_registered"), rs.getLong("paid"),
+            rs.getLong("api_key_issued"), rs.getLong("subscribe_api_used"), rs.getLong("paid_interest"));
 
     private final JdbcTemplate jdbc;
 
