@@ -210,7 +210,7 @@ export default function Pricing() {
           <p style={{ marginTop: 12, fontSize: 14 }}>
             내 경우엔 얼마일까요? → <Link className="op-linkbtn" to="/pricing/calculator">요금 계산기</Link>
           </p>
-          {notice && <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--op-accent, #4f46e5)" }}>{notice}</p>}
+          {notice && <p style={{ marginTop: 12, fontSize: 13.5, color: "var(--op-primary)" }}>{notice}</p>}
         </div>
 
         {/* 플랜 카드 */}
@@ -222,16 +222,16 @@ export default function Pricing() {
             return (
               <div key={p.name} className="op-card op-card-pad"
                    style={{ display: "flex", flexDirection: "column", gap: 10,
-                            border: highlight ? "2px solid var(--op-accent, #4f46e5)" : undefined,
+                            border: highlight ? "2px solid var(--op-primary)" : undefined,
                             position: "relative" }}>
                 {highlight && (
                   <span style={{ position: "absolute", top: -11, left: "50%", transform: "translateX(-50%)",
                                  fontSize: 11.5, fontWeight: 700, padding: "2px 10px", borderRadius: 999,
-                                 background: "var(--op-accent, #4f46e5)", color: "#fff" }}>가장 인기</span>
+                                 background: "var(--op-primary)", color: "#fff" }}>가장 인기</span>
                 )}
                 <div>
                   <h3 style={{ margin: 0, fontSize: 17 }}>{meta.label}
-                    {current && <span style={{ marginLeft: 8, fontSize: 11.5, color: "var(--op-accent, #4f46e5)" }}>현재 플랜</span>}
+                    {current && <span style={{ marginLeft: 8, fontSize: 11.5, color: "var(--op-primary)" }}>현재 플랜</span>}
                   </h3>
                   <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--op-muted)", minHeight: 34 }}>{meta.tagline}</p>
                 </div>
@@ -277,7 +277,7 @@ export default function Pricing() {
                     {plans.map((p) => (
                       <th key={p.name}
                           style={{ padding: "14px 12px", borderBottom: "1px solid var(--op-border)",
-                                   fontWeight: 800, color: p.name === "STANDARD" ? "var(--op-accent, #4f46e5)" : "inherit" }}>
+                                   fontWeight: 800, color: p.name === "STANDARD" ? "var(--op-primary)" : "inherit" }}>
                         {PLAN_META[p.name].label}
                         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--op-muted)", marginTop: 2 }}>{priceLine(p)}</div>
                       </th>

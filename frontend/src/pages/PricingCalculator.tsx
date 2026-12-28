@@ -259,8 +259,8 @@ export default function PricingCalculator() {
                     : `구독자 ${num(result.compareTierMax!)}명 구간 · 발송 횟수 무제한`}
               </div>
             </div>
-            <div className="op-card op-card-pad" style={{ border: "2px solid var(--op-accent, #4f46e5)" }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--op-accent, #4f46e5)" }}>
+            <div className="op-card op-card-pad" style={{ border: "2px solid var(--op-primary)" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--op-primary)" }}>
                 발송량 기준 — Outpace {planLabel}
               </div>
               <div style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 6px" }}>

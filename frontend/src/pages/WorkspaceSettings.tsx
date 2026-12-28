@@ -451,7 +451,7 @@ export default function WorkspaceSettings() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h3 className="op-sect-title">사용량 · 요금</h3>
           <span style={{ fontSize: 12.5, fontWeight: 700, padding: "3px 10px", borderRadius: 999,
-                         background: "var(--op-accent-soft, #eef2ff)", color: "var(--op-accent, #4f46e5)" }}>
+                         background: "var(--op-primary-soft)", color: "var(--op-primary)" }}>
             {PLAN_LABEL[workspace?.plan ?? ""] ?? workspace?.plan ?? "—"} 플랜
           </span>
         </div>
@@ -473,7 +473,7 @@ export default function WorkspaceSettings() {
               background: workspace.monthlySent >= workspace.monthlySendLimit
                 ? "var(--op-danger, #dc2626)"
                 : workspace.monthlySent >= workspace.monthlySendLimit * 0.8
-                  ? "var(--op-warn, #d97706)" : "var(--op-accent, #4f46e5)",
+                  ? "var(--op-warn, #d97706)" : "var(--op-primary)",
               transition: "width .3s",
             }} />
           </div>
@@ -497,7 +497,7 @@ export default function WorkspaceSettings() {
         </p>
         <div style={{ marginTop: 16, borderTop: "1px solid var(--op-line, #e5e7eb)", paddingTop: 12 }}>
           <span className="op-flabel">
-            플랜 변경 — <a href="/pricing" style={{ color: "var(--op-accent, #4f46e5)" }}>플랜 비교 보기 →</a>
+            플랜 변경 — <a href="/pricing" style={{ color: "var(--op-primary)" }}>플랜 비교 보기 →</a>
           </span>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
             <select className="op-input" style={{ maxWidth: 220, height: 38, fontSize: 13.5 }}

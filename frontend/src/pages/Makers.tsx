@@ -122,7 +122,7 @@ export default function Makers() {
       <main className="op-fade">
         {/* 히어로 */}
         <section style={{ textAlign: "center", padding: "76px 24px 40px" }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--op-accent, #4f46e5)", margin: "0 0 14px" }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--op-primary)", margin: "0 0 14px" }}>
             사이드 프로젝트 · 1인 서비스 · 오픈소스
           </p>
           <h1 style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-0.03em", margin: 0, lineHeight: 1.25 }}>
@@ -230,7 +230,7 @@ export default function Makers() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             {STEPS.map(([title, body], i) => (
               <div key={title} className="op-card op-card-pad">
-                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--op-accent, #4f46e5)", marginBottom: 8 }}>{i + 1}</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--op-primary)", marginBottom: 8 }}>{i + 1}</div>
                 <h3 style={{ margin: "0 0 6px", fontSize: 15.5 }}>{title}</h3>
                 <p style={{ margin: 0, fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.75 }}>{body}</p>
               </div>
