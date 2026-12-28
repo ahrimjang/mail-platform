@@ -228,7 +228,7 @@ export default function Pricing() {
                   <div>멤버 {p.memberLimit != null ? `${p.memberLimit}명` : "무제한"}</div>
                   <div>발송 속도 {p.sendRateCap != null ? `초당 ${p.sendRateCap}통` : "협의"}</div>
                 </div>
-                <ul style={{ margin: 0, padding: "0 0 0 18px", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.8, flex: 1 }}>
+                <ul style={{ margin: 0, padding: "0 0 0 18px", fontSize: 12.5, color: "var(--op-muted)", lineHeight: 1.8, flex: 1 }}>
                   {meta.features.map((f) => <li key={f}>{f}</li>)}
                 </ul>
                 <button
@@ -243,7 +243,7 @@ export default function Pricing() {
           })}
         </div>
 
-        <p style={{ textAlign: "center", marginTop: 22, fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.8 }}>
+        <p style={{ textAlign: "center", marginTop: 22, fontSize: 12.5, color: "var(--op-muted)", lineHeight: 1.8 }}>
           상향은 새 플랜 월정액을 즉시 결제하고 바로 적용돼요 (카드 미등록이면 설정에서 먼저 등록).
           하향·해지는 추가 결제 없이 다음 결제일부터 적용되며, 새 플랜 한도를 넘겨 쓰고 있으면 정리 후 가능합니다.
           {VAT_NOTICE && <><br />{VAT_NOTICE}</>}
@@ -303,7 +303,7 @@ export default function Pricing() {
               </details>
             ))}
           </div>
-          <p style={{ textAlign: "center", marginTop: 18, fontSize: 13, color: "var(--op-faint)" }}>
+          <p style={{ textAlign: "center", marginTop: 18, fontSize: 13, color: "var(--op-muted)" }}>
             더 궁금하신 게 있으신가요?{" "}
             <a className="op-linkbtn" href="mailto:support@outpacemail.com?subject=Outpace 문의">메일로 물어보세요</a>
           </p>

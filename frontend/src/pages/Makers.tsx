@@ -120,7 +120,7 @@ export default function Makers() {
             <Link className="op-btn" to={startTo}>{startLabel}</Link>
             <Link className="op-btn op-btn-ghost" to="/developers">개발자 문서 보기</Link>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--op-faint)", marginTop: 14 }}>
+          <p style={{ fontSize: 12.5, color: "var(--op-muted)", marginTop: 14 }}>
             카드 등록 없이 월 1,000통 무료 · 도메인 설정 없이 가입 직후 발송
           </p>
         </section>
@@ -132,7 +132,7 @@ export default function Makers() {
                         lineHeight: 1.7, overflowX: "auto", margin: 0 }}>
             <code>{CODE}</code>
           </pre>
-          <p style={{ fontSize: 12.5, color: "var(--op-faint)", marginTop: 10 }}>
+          <p style={{ fontSize: 12.5, color: "var(--op-muted)", marginTop: 10 }}>
             API 키는 서버에만 두세요. 응답 코드와 필드는 <Link to="/developers" className="op-linkbtn">개발자 문서</Link>에 있습니다.
           </p>
         </section>
@@ -161,7 +161,7 @@ export default function Makers() {
             <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>준비 중인 것</h3>
             <Bullets items={UPCOMING} />
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--op-faint)", marginTop: 10 }}>
+          <p style={{ fontSize: 12.5, color: "var(--op-muted)", marginTop: 10 }}>
             여기 적힌 기능은 아직 쓸 수 없습니다. 준비되면 이 페이지에서 알려 드립니다.
           </p>
         </section>

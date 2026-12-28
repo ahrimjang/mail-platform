@@ -15,7 +15,7 @@ export default function BusinessFooter() {
     ["이메일", b.email],
   ];
   return (
-    <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.8, color: "var(--op-faint)" }}>
+    <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.8, color: "var(--op-muted)" }}>
       {items.filter(([, v]) => v.trim() !== "").map(([label, value], i) => (
         <span key={label}>
           {i > 0 && " · "}

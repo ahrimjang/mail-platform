@@ -63,7 +63,7 @@ export default function VerifyEmail() {
           <>
             <h2>인증에 실패했어요</h2>
             <p style={{ color: "var(--op-muted)", fontSize: 14, lineHeight: 1.7 }}>{error}</p>
-            <p style={{ fontSize: 13, color: "var(--op-faint)" }}>
+            <p style={{ fontSize: 13, color: "var(--op-muted)" }}>
               콘솔 상단 배너의 "인증 메일 재발송"으로 새 링크를 받을 수 있어요.
             </p>
             <Link className="op-btn op-btn-sm op-btn-ghost" to={session ? "/" : "/login"}>

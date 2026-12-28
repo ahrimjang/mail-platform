@@ -66,7 +66,7 @@ export default function Landing() {
             <Link className="op-btn op-btn-sm" to="/signup">무료로 시작하기</Link>
             <Link className="op-btn op-btn-sm op-btn-ghost" to="/pricing">요금제 보기</Link>
           </div>
-          <p style={{ marginTop: 14, fontSize: 12.5, color: "var(--op-faint)" }}>
+          <p style={{ marginTop: 14, fontSize: 12.5, color: "var(--op-muted)" }}>
             카드 등록 없이 가입 즉시 월 1,000통 무료
           </p>
         </section>

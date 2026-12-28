@@ -44,7 +44,7 @@ function checkedOnText(): string {
 /** 출처·고지 — 계산기 아래와 사례 표 아래에 같은 문구를 둔다(생략 불가). */
 function SourceNotice() {
   return (
-    <p style={{ margin: "14px 0 0", fontSize: 12, color: "var(--op-faint)", lineHeight: 1.75 }}>
+    <p style={{ margin: "14px 0 0", fontSize: 12, color: "var(--op-muted)", lineHeight: 1.75 }}>
       구독자 수 기준 요금은 {checkedOnText()} 기준 국내 주요 이메일 서비스의 공개 요금(가장 낮은 유료 요금제,
       월간 결제)입니다. 이후 변경됐을 수 있고, 부가세 등 결제 조건은 서비스마다 다를 수 있습니다. 이 계산은
       월 요금만 비교한 것이며 기능 구성은 같지 않습니다.
@@ -235,7 +235,7 @@ export default function PricingCalculator() {
               <div style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 6px" }}>
                 {result.comparePrice != null ? `월 ${won(result.comparePrice)}` : "—"}
               </div>
-              <div style={{ fontSize: 12.5, color: "var(--op-faint)" }}>
+              <div style={{ fontSize: 12.5, color: "var(--op-muted)" }}>
                 {result.comparePrice == null
                   ? `구독자 ${num(MAX_SUBSCRIBERS)}명 초과는 계산 범위 밖입니다`
                   : result.compareFree
@@ -250,7 +250,7 @@ export default function PricingCalculator() {
               <div style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 6px" }}>
                 {result.plan?.monthlyPriceKrw != null ? `월 ${won(result.plan.monthlyPriceKrw)}` : "문의"}
               </div>
-              <div style={{ fontSize: 12.5, color: "var(--op-faint)" }}>
+              <div style={{ fontSize: 12.5, color: "var(--op-muted)" }}>
                 {result.plan?.monthlySendLimit != null
                   ? `월 ${num(result.volume)}통 · 한도 ${num(result.plan.monthlySendLimit)}통`
                   : `월 ${num(result.volume)}통 · 요금제 한도 초과`}
@@ -268,7 +268,7 @@ export default function PricingCalculator() {
                 : bodyText(result, plans)}
               {result.kind === "OUT_OF_RANGE" && <> <a className="op-linkbtn" href={inquiryHref}>도입 문의</a></>}
             </p>
-            <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--op-faint)" }}>
+            <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--op-muted)" }}>
               발송 횟수를 바꿔 보세요. 구독자 수 기준 요금은 그대로이고, Outpace 요금만 움직입니다.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
