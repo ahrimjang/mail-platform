@@ -346,6 +346,27 @@ export interface IssuedApiKeyView {
   info: ApiKeyView;
 }
 
+// 승인 대기함 (mail-common ApprovalView · ApprovalListView 미러) — API·에이전트가 올린 캠페인 초안
+export interface ApprovalView {
+  id: number;
+  campaignId: number;        // 초안(DRAFT 캠페인) id — 작성 화면이 이 값으로 연다
+  title: string;
+  subject: string;
+  listId: number | null;
+  listName: string | null;
+  recipients: number;
+  source: string;            // API | AGENT | RELEASE
+  keyName: string | null;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+export interface ApprovalListView {
+  items: ApprovalView[];
+  pendingCount: number;
+  notifyEmail: boolean;
+}
+
 // 워크스페이스 탈퇴(삭제) 신청 상태 (mail-common WorkspaceClosureView 미러)
 export interface WorkspaceClosureView {
   available: boolean;          // 삭제 신청 기능이 열려 있는가(운영 설정)

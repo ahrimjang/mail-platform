@@ -17,6 +17,7 @@ Disallow: /lists
 Disallow: /analytics
 Disallow: /settings
 Disallow: /notifications
+Disallow: /approvals
 Disallow: /editor
 Disallow: /ops
 
@@ -46,6 +47,7 @@ Disallow: /lists
 Disallow: /analytics
 Disallow: /settings
 Disallow: /notifications
+Disallow: /approvals
 Disallow: /editor
 Disallow: /ops
 

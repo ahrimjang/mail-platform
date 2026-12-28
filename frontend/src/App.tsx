@@ -12,6 +12,7 @@ import CampaignDetail from "./pages/CampaignDetail";
 import Templates from "./pages/Templates";
 import Emails from "./pages/Emails";
 import Notifications from "./pages/Notifications";
+import Approvals from "./pages/Approvals";
 import Recipients from "./pages/Recipients";
 import Analytics from "./pages/Analytics";
 import WorkspaceSettings from "./pages/WorkspaceSettings";
@@ -99,6 +100,7 @@ function AppRoutes() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="approvals" element={<Approvals />} />
         {/* 플랫폼 운영자 콘솔 — 메뉴는 권한 있는 계정에만 보이고, 실제 게이트는 서버 403 */}
         <Route path="ops" element={<Ops />} />
         <Route path="ops/workspaces/:id" element={<OpsWorkspace />} />

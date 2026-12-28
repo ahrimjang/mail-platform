@@ -481,6 +481,15 @@ select {
   transition: border-color 0.12s, box-shadow 0.12s;
 }
 
+/* 체크박스·라디오는 글 옆에 놓이는 작은 칸이다 — 위의 "입력창은 가로를 다 쓴다" 규칙에서 뺀다
+   (안 빼면 글이 오른쪽 끝으로 밀리고 칸이 줄 가운데에 뜬다). */
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  padding: 0;
+  flex-shrink: 0;
+}
+
 input:focus,
 textarea:focus,
 select:focus {

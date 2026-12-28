@@ -42,6 +42,20 @@ export default function AppShell() {
   const [resent, setResent] = useState(false);
   // 결제 실패 배너 — 정기결제가 밀려 있을 때만 값이 있다. 인증 배너와 같은 박자로 재확인
   const [billing, setBilling] = useState<BillingStatusView | null>(null);
+  // 승인 대기 건수 — API·에이전트가 올린 초안이 있으면 내비에 배지로 보인다
+  const [pendingApprovals, setPendingApprovals] = useState(0);
+  useEffect(() => {
+    const load = () => {
+      api("/api/approvals/count")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setPendingApprovals(d?.pending ?? 0))
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("op:approvals-changed", load);
+    return () => window.removeEventListener("op:approvals-changed", load);
+  }, [pathname]);
+  const isApprovals = pathname.startsWith("/approvals");
   // 워크스페이스 삭제를 신청한 상태면 모든 멤버에게 상단에서 알린다
   const [closure, setClosure] = useState<WorkspaceClosureView | null>(null);
   useEffect(() => {
@@ -166,6 +180,12 @@ export default function AppShell() {
             <button className={`op-navlink${isRcp ? " active" : ""}`} onClick={() => nav("/recipients")}>수신자</button>
             <button className={`op-navlink${isList ? " active" : ""}`} onClick={() => nav("/lists")}>리스트</button>
             <button className={`op-navlink${isAnal ? " active" : ""}`} onClick={() => nav("/analytics")}>분석</button>
+            {/* 대기 초안이 있을 때만 보인다 — 평소에는 내비를 늘리지 않는다 */}
+            {(pendingApprovals > 0 || isApprovals) && (
+              <button className={`op-navlink${isApprovals ? " active" : ""}`} onClick={() => nav("/approvals")}>
+                승인 대기{pendingApprovals > 0 && <span className="op-minibadge blue" style={{ marginLeft: 6 }}>{pendingApprovals}</span>}
+              </button>
+            )}
             {role === "ADMIN" && (
               <button className={`op-navlink${isAdminPage ? " active" : ""}`} onClick={() => nav("/settings")}>관리</button>
             )}
@@ -260,6 +280,9 @@ export default function AppShell() {
             { label: "수신자", to: "/recipients", active: isRcp },
             { label: "리스트", to: "/lists", active: isList },
             { label: "분석", to: "/analytics", active: isAnal },
+            ...(pendingApprovals > 0 || isApprovals
+              ? [{ label: `승인 대기${pendingApprovals > 0 ? ` (${pendingApprovals})` : ""}`, to: "/approvals", active: isApprovals }]
+              : []),
             ...(role === "ADMIN" ? [{ label: "관리", to: "/settings", active: isAdminPage }] : []),
             ...(platformOperator ? [{ label: "운영", to: "/ops", active: isOps }] : []),
             { label: "사용 가이드", to: "/guide", active: false },
