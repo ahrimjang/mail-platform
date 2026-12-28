@@ -221,13 +221,14 @@ export default function Pricing() {
           {plans.map((p) => {
             const meta = PLAN_META[p.name];
             const current = workspace?.plan === p.name;
-            const highlight = p.name === "STANDARD";
+            // 강조(굵은 테두리 + 주 버튼)는 지금 고를 수 있는 요금제에 둔다 — 유료가 닫혀 있으면 스타터, 열리면 스탠다드
+            const highlight = p.name === (paidOpen ? "STANDARD" : "STARTER");
             return (
               <div key={p.name} className="op-card op-card-pad"
                    style={{ display: "flex", flexDirection: "column", gap: 10,
                             border: highlight ? "2px solid var(--op-primary)" : undefined,
                             position: "relative" }}>
-                {highlight && (
+                {highlight && paidOpen && (
                   <span style={{ position: "absolute", top: -11, left: "50%", transform: "translateX(-50%)",
                                  fontSize: 11.5, fontWeight: 700, padding: "2px 10px", borderRadius: 999,
                                  background: "var(--op-primary)", color: "#fff" }}>가장 인기</span>
@@ -285,7 +286,7 @@ export default function Pricing() {
                     {plans.map((p) => (
                       <th key={p.name}
                           style={{ padding: "14px 12px", borderBottom: "1px solid var(--op-border)",
-                                   fontWeight: 800, color: p.name === "STANDARD" ? "var(--op-primary)" : "inherit" }}>
+                                   fontWeight: 800, color: p.name === (paidOpen ? "STANDARD" : "STARTER") ? "var(--op-primary)" : "inherit" }}>
                         {PLAN_META[p.name].label}
                         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--op-muted)", marginTop: 2 }}>{priceLine(p)}</div>
                       </th>
