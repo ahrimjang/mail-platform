@@ -1046,8 +1046,8 @@ textarea.op-input.rp { height: auto; padding: 9px 11px; font-size: 13px; line-he
 }
 
 @media (max-width: 480px) {
-  /* 초소형 화면에선 랜딩 헤더의 요금제 버튼 생략 — 히어로에 같은 링크가 있다 */
-  .op-topnav-right > a.op-btn-ghost:first-child { display: none; }
+  /* 아주 좁은 화면에서는 공개 헤더의 보조 이동(요금제·개발자 문서)만 숨긴다 — 로그인·무료로 시작은 항상 남는다 */
+  .op-hide-xs { display: none; }
   /* 오버레이/모달은 화면 폭에 맞춤 */
   .op-modal { width: calc(100vw - 28px) !important; min-width: 0 !important; }
 }

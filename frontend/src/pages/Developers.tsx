@@ -32,7 +32,7 @@ export default function Developers() {
           </div>
         </div>
         <div className="op-topnav-right">
-          <Link className="op-btn op-btn-sm op-btn-ghost" to="/pricing">요금제</Link>
+          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/pricing">요금제</Link>
           {token
             ? <Link className="op-btn op-btn-sm" to="/">대시보드로</Link>
             : <>
