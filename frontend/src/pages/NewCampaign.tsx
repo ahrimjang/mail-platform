@@ -1494,7 +1494,7 @@ export default function NewCampaign() {
         >
           미리보기
         </button>
-        <button className="op-btn" style={{ height: 48, padding: "0 22px", borderRadius: 11 }} onClick={submit} disabled={submitting}>
+        <button className="op-btn" style={{ height: 48, padding: "0 22px", borderRadius: 11, fontSize: 15 }} onClick={submit} disabled={submitting}>
           {submitting ? "등록 중…" : `${fmt(audienceCount)}명에게 발송`}
         </button>
       </div>
