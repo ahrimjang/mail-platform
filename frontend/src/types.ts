@@ -495,6 +495,15 @@ export interface WorkspaceProfileView {
   doubleOptIn: boolean;
 }
 
+/** 기능 알림 신청 한 줄 (mail-common OpsFeatureInterestEntry 미러) — 변경 내역 페이지 등 */
+export interface OpsFeatureInterestEntry {
+  feature: string;       // CHANGELOG
+  email: string;
+  note: string | null;   // 선택 입력
+  ref: string | null;
+  createdAt: string;
+}
+
 /** 공개 도구 사용 횟수 한 줄 (mail-common OpsToolUsageRow 미러) */
 export interface OpsToolUsageRow {
   tool: string;   // list-cleaner …

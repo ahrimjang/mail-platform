@@ -106,6 +106,17 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.ahrimjang.mail.core.service.FeatureInterestService featureInterest;
+
+    /** 준비 여부를 살펴보는 기능의 알림 신청(변경 내역 페이지) — 이미 신청한 주소여도 200(created=false). */
+    @PostMapping("/feature-interest")
+    public io.github.ahrimjang.mail.common.PaidInterestResult requestFeatureInterest(
+            @RequestBody io.github.ahrimjang.mail.common.FeatureInterestRequest request) {
+        return new io.github.ahrimjang.mail.common.PaidInterestResult(featureInterest.request(
+                request.feature(), request.email(), request.note(), request.ref()));
+    }
+
     /** 유료 요금제가 열려 있는지 — 요금제·관리 화면이 결제 버튼과 알림 신청 중 하나를 고르는 공개 조회. */
     @org.springframework.web.bind.annotation.GetMapping("/paid-plans")
     public io.github.ahrimjang.mail.common.PaidPlansStatusView paidPlans() {

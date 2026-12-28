@@ -1,6 +1,8 @@
 import PublicHeader from "../components/PublicHeader";
 import PublicFooter from "../components/PublicFooter";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import ChangelogInterestModal from "../components/ChangelogInterestModal";
 import { useAuth } from "../outpace/auth";
 import { PLAN_FALLBACK } from "../outpace/plans";
 import { comparePrices } from "../outpace/priceCompare";
@@ -97,6 +99,7 @@ export default function Makers() {
   const { token } = useAuth();
   const startTo = token ? "/" : SIGNUP;
   const startLabel = token ? "대시보드로 가기" : "무료로 시작하기";
+  const [changelogOpen, setChangelogOpen] = useState(false);
 
   return (
     <div className="op-root" style={{ minHeight: "100vh" }}>
@@ -160,6 +163,14 @@ export default function Makers() {
           <div style={{ border: "1.5px dashed var(--op-border)", borderRadius: 12, padding: "18px 20px", marginTop: 28 }}>
             <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>준비 중인 것</h3>
             <Bullets items={UPCOMING} />
+            {/* 만든다고 약속하지 않는 항목 — 관심만 받는다(문안: "준비할지 살펴보고 있어요") */}
+            <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14.5, color: "var(--op-muted)", lineHeight: 1.9 }}>
+              <li>
+                <b style={{ color: "var(--op-ink)" }}>변경 내역 페이지</b> — 변경 내역을 쓰면 공개 페이지가 생기고, 구독자에게 메일이 나갑니다.{" "}
+                <button type="button" className="op-linkbtn" onClick={() => setChangelogOpen(true)}>나오면 알려 주세요</button>
+              </li>
+            </ul>
+            {changelogOpen && <ChangelogInterestModal onClose={() => setChangelogOpen(false)} />}
           </div>
           <p style={{ fontSize: 12.5, color: "var(--op-muted)", marginTop: 10 }}>
             여기 적힌 기능은 아직 쓸 수 없습니다. 준비되면 이 페이지에서 알려 드립니다.

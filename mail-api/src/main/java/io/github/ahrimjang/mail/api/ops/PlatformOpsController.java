@@ -101,6 +101,11 @@ public class PlatformOpsController {
         return ops.toolUsage();
     }
 
+    @GetMapping("/feature-interest")
+    public List<io.github.ahrimjang.mail.common.OpsFeatureInterestEntry> featureInterests() {
+        return ops.featureInterests();
+    }
+
     @GetMapping("/paid-interest")
     public List<io.github.ahrimjang.mail.common.OpsPaidInterestEntry> paidInterests() {
         return ops.paidInterests();

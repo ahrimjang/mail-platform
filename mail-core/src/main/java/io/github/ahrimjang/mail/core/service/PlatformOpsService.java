@@ -229,6 +229,25 @@ public class PlatformOpsService {
                 .toList();
     }
 
+    private io.github.ahrimjang.mail.core.port.FeatureInterestRepository featureInterests;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setFeatureInterests(io.github.ahrimjang.mail.core.port.FeatureInterestRepository featureInterests) {
+        this.featureInterests = featureInterests;
+    }
+
+    /** 기능 알림 신청 명단(변경 내역 페이지 등) — 최근 신청부터. 안내는 운영자가 직접 한다. */
+    public List<io.github.ahrimjang.mail.common.OpsFeatureInterestEntry> featureInterests() {
+        requireOperator();
+        if (featureInterests == null) {
+            return List.of();
+        }
+        return featureInterests.findRecent(1_000).stream()
+                .map(e -> new io.github.ahrimjang.mail.common.OpsFeatureInterestEntry(
+                        e.feature(), e.email(), e.note(), e.ref(), e.createdAt()))
+                .toList();
+    }
+
     /** 유료 요금제 알림 신청 명단 — 최근 신청부터. 안내는 운영자가 직접 한다(자동 발송 없음). */
     public List<io.github.ahrimjang.mail.common.OpsPaidInterestEntry> paidInterests() {
         requireOperator();

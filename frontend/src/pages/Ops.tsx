@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PURPOSE_LABEL } from "../outpace/purpose";
-import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsPaidInterestEntry, OpsSignalsView, OpsToolUsageRow, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
+import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsFeatureInterestEntry, OpsPaidInterestEntry, OpsSignalsView, OpsToolUsageRow, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
 } from "../outpace/ops";
@@ -72,6 +72,7 @@ export default function Ops() {
       {tab === "funnel" && <ToolUsageCard onForbidden={setForbidden} />}
       {tab === "waitlist" && <WaitlistTab onForbidden={setForbidden} />}
       {tab === "paid" && <PaidInterestTab onForbidden={setForbidden} />}
+      {tab === "paid" && <FeatureInterestCard onForbidden={setForbidden} />}
       {tab === "audit" && <AuditTab onForbidden={setForbidden} />}
     </div>
   );
@@ -415,6 +416,40 @@ function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
 /* 가입 대기 — 정원 마감 중 남긴 이메일. 정원을 올린 뒤 이 명단으로 직접 안내한다(자동 발송 없음). */
 const PAID_PLAN_LABEL: Record<string, string> = { STANDARD: "스탠다드", PRO: "프로", MORE: "그보다 많이" };
 const PAID_SOURCE_LABEL: Record<string, string> = { PRICING: "요금제 페이지", SETTINGS: "관리 화면", LIMIT: "한도 안내" };
+
+const FEATURE_LABEL: Record<string, string> = { CHANGELOG: "변경 내역 페이지" };
+
+/* 기능 알림 신청 — 유료 알림과 따로 센다. 만들지 정하지 않은 기능에 대한 관심이다. */
+function FeatureInterestCard({ onForbidden }: { onForbidden: (reason: string) => void }) {
+  const { data, loading } = useOpsFetch<OpsFeatureInterestEntry[]>("/api/ops/feature-interest", onForbidden);
+  const rows = data ?? [];
+  const cols = "minmax(200px, 1.4fr) 130px minmax(160px, 2fr) 110px 150px";
+  return (
+    <div className="op-card" style={{ marginTop: 16 }}>
+      <div className="op-list-head">
+        <b>변경 내역 알림 {rows.filter((r) => r.feature === "CHANGELOG").length.toLocaleString()}건</b>
+        <span className="faint" style={{ fontSize: 12.5 }}> — /makers 의 "나오면 알려 주세요". 최근 신청부터.</span>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <div style={{ minWidth: 820 }}>
+          <div className="op-thead" style={{ gridTemplateColumns: cols }}>
+            <span>이메일</span><span>기능</span><span>지금 쓰는 곳</span><span>유입 경로</span><span>신청 시각</span>
+          </div>
+          {!loading && rows.length === 0 && <div className="op-import-empty">알림 신청이 없어요.</div>}
+          {rows.map((r) => (
+            <div key={r.feature + r.email} className="op-trow" style={{ gridTemplateColumns: cols }}>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.email}</span>
+              <span className="faint">{FEATURE_LABEL[r.feature] ?? r.feature}</span>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.note ?? "—"}</span>
+              <span className="faint">{r.ref ?? "—"}</span>
+              <span className="faint">{fmtDateTime(r.createdAt)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PaidInterestTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsPaidInterestEntry[]>("/api/ops/paid-interest", onForbidden);
