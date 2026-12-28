@@ -1,3 +1,5 @@
+import PaidInterestModal from "../components/PaidInterestModal";
+import { usePaidPlansOpen } from "../outpace/paidPlans";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -44,6 +46,8 @@ function isNightHour(local: string): boolean {
 export default function NewCampaign() {
   const nav = useNavigate();
   const { email: myEmail } = useAuth();
+  const paidOpen = usePaidPlansOpen();
+  const [interestOpen, setInterestOpen] = useState(false);
   // ?emailId= — 이메일 목록/에디터의 "다음 · 발송 설정"이 방금 저장한 이메일을
   // 넘겨서 도착 즉시 선택돼 있다. ?templateId= 는 템플릿 에디터의 레거시 핸드오프 —
   // 도착하면 그 템플릿을 복사한 이메일을 만들어 같은 흐름에 태운다.
@@ -1014,7 +1018,15 @@ export default function NewCampaign() {
             {overMonthly && (
               <div>
                 <b>{monthlyRemaining === 0 ? "이번 달 발송 한도에 도달했어요" : `이번 대상이 이번 달 남은 발송량(${fmt(monthlyRemaining as number)}통)을 넘어요`}</b>
-                {" — "}대상을 줄이거나 <a href="/pricing">플랜을 올리면</a> 바로 이어서 보낼 수 있어요.
+                {paidOpen
+                  ? <>{" — "}대상을 줄이거나 <a href="/pricing">플랜을 올리면</a> 바로 이어서 보낼 수 있어요.</>
+                  : <>{" — "}대상을 줄이면 보낼 수 있어요.{" "}
+                      <button onClick={() => setInterestOpen(true)}
+                              style={{ background: "none", border: "none", cursor: "pointer", font: "inherit", fontWeight: 700,
+                                       textDecoration: "underline", padding: 0, color: "inherit" }}>
+                        유료 요금제 열리면 알림 받기
+                      </button></>}
+                {interestOpen && <PaidInterestModal plan="STANDARD" source="LIMIT" onClose={() => setInterestOpen(false)} />}
               </div>
             )}
             {!overMonthly && monthlyRemaining != null && (

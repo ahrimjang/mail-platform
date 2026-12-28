@@ -204,6 +204,25 @@ public class PlatformOpsService {
                 funnel.byPurpose(SendingWarmupService.WARMUP_THRESHOLD));
     }
 
+    private io.github.ahrimjang.mail.core.port.PaidInterestRepository paidInterests;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPaidInterests(io.github.ahrimjang.mail.core.port.PaidInterestRepository paidInterests) {
+        this.paidInterests = paidInterests;
+    }
+
+    /** 유료 요금제 알림 신청 명단 — 최근 신청부터. 안내는 운영자가 직접 한다(자동 발송 없음). */
+    public List<io.github.ahrimjang.mail.common.OpsPaidInterestEntry> paidInterests() {
+        requireOperator();
+        if (paidInterests == null) {
+            return List.of();
+        }
+        return paidInterests.findRecent(1_000).stream()
+                .map(e -> new io.github.ahrimjang.mail.common.OpsPaidInterestEntry(e.email(), e.plan(),
+                        e.expectedMonthlySends(), e.workspaceId(), e.source(), e.ref(), e.createdAt()))
+                .toList();
+    }
+
     /** 가입 대기 신청 명단 — 신청순. 정원을 올린 뒤 운영자가 직접 안내한다(자동 발송 없음). */
     public List<io.github.ahrimjang.mail.common.OpsWaitlistEntry> waitlist() {
         requireOperator();

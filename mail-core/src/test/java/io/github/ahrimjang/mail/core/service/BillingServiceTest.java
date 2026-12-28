@@ -60,6 +60,7 @@ class BillingServiceTest {
     void setUp() {
         lenient().when(ctx.currentWorkspaceId()).thenReturn(WS);
         lenient().when(ctx.isAdmin()).thenReturn(true);
+        service.setPaidPlansOpen(true);   // 기존 시나리오는 유료 요금제가 열린 상태 기준
         workspace = Workspace.of("결제사");
         workspace.setId(WS);
         lenient().when(workspaces.findById(WS)).thenReturn(Optional.of(workspace));
@@ -75,6 +76,42 @@ class BillingServiceTest {
         assertThat(workspace.getBillingKey()).isEqualTo("bk-xyz");
         verify(workspaces).save(workspace);
         verify(renewals).retryAfterCardChange(WS);   // 밀린 결제가 있으면 새 카드로 바로 청구
+    }
+
+    @Test
+    void whilePaidPlansAreClosed_anUpgradeIsRefused_evenWithACard_andNothingIsCharged() {
+        service.setPaidPlansOpen(false);
+        workspace.setBillingKey("bk-xyz");
+
+        assertThatThrownBy(() -> service.changePlan("STANDARD")).isInstanceOf(PaidPlansClosedException.class);
+
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STARTER);
+        verify(gateway, never()).chargeBilling(any(), any(), anyInt(), any(), any());
+        verify(payments, never()).save(any());
+    }
+
+    @Test
+    void whilePaidPlansAreClosed_aFreeWorkspaceCannotRegisterACard() {
+        service.setPaidPlansOpen(false);
+
+        assertThatThrownBy(() -> service.registerCard("auth-123")).isInstanceOf(PaidPlansClosedException.class);
+
+        verify(gateway, never()).issueBillingKey(any(), any());
+    }
+
+    @Test
+    void whilePaidPlansAreClosed_anAlreadyPaidWorkspaceKeepsItsPlan_andCanStillReplaceItsCard() {
+        service.setPaidPlansOpen(false);
+        workspace.changePlan(Plan.STANDARD);
+        when(gateway.issueBillingKey("ws-7", "auth-123")).thenReturn("bk-new");
+
+        service.registerCard("auth-123");
+
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STANDARD);
+        assertThat(workspace.getBillingKey()).isEqualTo("bk-new");
+        // 더 높은 유료 요금제로 올리는 것만 막힌다
+        assertThatThrownBy(() -> service.changePlan("PRO")).isInstanceOf(PaidPlansClosedException.class);
+        assertThat(workspace.getPlan()).isEqualTo(Plan.STANDARD);
     }
 
     @Test

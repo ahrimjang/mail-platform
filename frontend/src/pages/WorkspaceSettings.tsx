@@ -1,3 +1,5 @@
+import PaidInterestModal from "../components/PaidInterestModal";
+import { usePaidPlansOpen, type PaidInterestSource } from "../outpace/paidPlans";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import ApiKeysCard from "../components/ApiKeysCard";
@@ -98,6 +100,9 @@ function AddMemberModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
 
 export default function WorkspaceSettings() {
   const { role } = useAuth();
+  // 유료 요금제가 아직 열리지 않았으면 무료 워크스페이스의 상향·카드 등록 자리에 알림 신청을 둔다
+  const paidOpen = usePaidPlansOpen();
+  const [interestFrom, setInterestFrom] = useState<PaidInterestSource | null>(null);
   const isAdmin = role === "ADMIN";
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
   const [members, setMembers] = useState<WorkspaceUserView[]>([]);
@@ -483,9 +488,17 @@ export default function WorkspaceSettings() {
                         background: workspace.monthlySent >= workspace.monthlySendLimit ? "#fee2e2" : "#fef9c3",
                         color: workspace.monthlySent >= workspace.monthlySendLimit ? "#7f1d1d" : "#713f12" }}>
             {workspace.monthlySent >= workspace.monthlySendLimit
-              ? "이번 달 발송 한도에 도달했어요. 새 캠페인 등록이 잠겨 있습니다 — 플랜을 올리면 바로 이어서 보낼 수 있어요. "
+              ? (paidOpen
+                  ? "이번 달 발송 한도에 도달했어요. 새 캠페인 등록이 잠겨 있습니다 — 플랜을 올리면 바로 이어서 보낼 수 있어요. "
+                  : "이번 달 발송 한도에 도달했어요. 새 캠페인 등록이 잠겨 있습니다 — 다음 달 1일에 다시 열려요. ")
               : `이번 달 발송 한도의 ${Math.floor((workspace.monthlySent / workspace.monthlySendLimit) * 100)}%를 썼어요. 한도에 닿으면 새 캠페인 등록이 잠깁니다. `}
-            <a href="/pricing" style={{ color: "inherit", fontWeight: 700 }}>플랜 비교 보기 →</a>
+            {paidOpen
+              ? <a href="/pricing" style={{ color: "inherit", fontWeight: 700 }}>플랜 비교 보기 →</a>
+              : <button onClick={() => setInterestFrom("LIMIT")}
+                        style={{ background: "none", border: "none", cursor: "pointer", font: "inherit", fontWeight: 700,
+                                 textDecoration: "underline", padding: 0, color: "inherit" }}>
+                  유료 요금제 열리면 알림 받기
+                </button>}
           </div>
         )}
         <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--op-faint)", lineHeight: 1.6 }}>
@@ -499,7 +512,17 @@ export default function WorkspaceSettings() {
           <span className="op-flabel">
             플랜 변경 — <a href="/pricing" style={{ color: "var(--op-primary)" }}>플랜 비교 보기 →</a>
           </span>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+          {!paidOpen && workspace?.plan === "STARTER" && (
+            <div style={{ marginTop: 6 }}>
+              <button className="op-btn op-btn-sm" onClick={() => setInterestFrom("SETTINGS")}>
+                유료 요금제 열리면 알림 받기
+              </button>
+              <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>
+                유료 요금제는 준비 중이에요. 지금은 스타터(무료)를 쓸 수 있어요.
+              </p>
+            </div>
+          )}
+          <div style={{ display: !paidOpen && workspace?.plan === "STARTER" ? "none" : "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
             <select className="op-input" style={{ maxWidth: 220, height: 38, fontSize: 13.5 }}
                     value={planChoice} onChange={(e) => setPlanChoice(e.target.value)}>
               <option value="">플랜 선택…</option>
@@ -523,6 +546,7 @@ export default function WorkspaceSettings() {
             )}
           </div>
           {billingNotice && <p className="strong" style={{ fontSize: 12.5, marginTop: 8 }}>{billingNotice}</p>}
+          {interestFrom && <PaidInterestModal plan="STANDARD" source={interestFrom} onClose={() => setInterestFrom(null)} />}
           {workspace?.nextBillingDate && !workspace.pendingPlan && (
             <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>
               다음 결제일 {fmtYmd(workspace.nextBillingDate)} —

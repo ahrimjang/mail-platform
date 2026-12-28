@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PURPOSE_LABEL } from "../outpace/purpose";
-import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
+import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsPaidInterestEntry, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
 } from "../outpace/ops";
@@ -11,13 +11,14 @@ import {
    워크스페이스(정지/플랜) · 캠페인(전 테넌트 검색·중단) · 운영 신호 · 감사 로그.
    권한은 서버가 매 호출 검사(403)하고, 여기서는 403 이면 안내만 띄운다. */
 
-type Tab = "workspaces" | "campaigns" | "signals" | "funnel" | "waitlist" | "audit";
+type Tab = "workspaces" | "campaigns" | "signals" | "funnel" | "waitlist" | "paid" | "audit";
 const TABS: { key: Tab; label: string }[] = [
   { key: "workspaces", label: "워크스페이스" },
   { key: "campaigns", label: "캠페인" },
   { key: "signals", label: "운영 신호" },
   { key: "funnel", label: "퍼널" },
   { key: "waitlist", label: "가입 대기" },
+  { key: "paid", label: "유료 알림 신청" },
   { key: "audit", label: "감사 로그" },
 ];
 
@@ -69,6 +70,7 @@ export default function Ops() {
       {tab === "signals" && <SignalsTab onForbidden={setForbidden} />}
       {tab === "funnel" && <FunnelTab onForbidden={setForbidden} />}
       {tab === "waitlist" && <WaitlistTab onForbidden={setForbidden} />}
+      {tab === "paid" && <PaidInterestTab onForbidden={setForbidden} />}
       {tab === "audit" && <AuditTab onForbidden={setForbidden} />}
     </div>
   );
@@ -378,6 +380,45 @@ function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
 }
 
 /* 가입 대기 — 정원 마감 중 남긴 이메일. 정원을 올린 뒤 이 명단으로 직접 안내한다(자동 발송 없음). */
+const PAID_PLAN_LABEL: Record<string, string> = { STANDARD: "스탠다드", PRO: "프로", MORE: "그보다 많이" };
+const PAID_SOURCE_LABEL: Record<string, string> = { PRICING: "요금제 페이지", SETTINGS: "관리 화면", LIMIT: "한도 안내" };
+
+function PaidInterestTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
+  const { data, loading } = useOpsFetch<OpsPaidInterestEntry[]>("/api/ops/paid-interest", onForbidden);
+  const rows = data ?? [];
+  const cols = "minmax(200px, 1.6fr) 110px 110px 110px 110px 90px 150px";
+  const count = (plan: string) => rows.filter((r) => r.plan === plan).length;
+  return (
+    <div className="op-card">
+      <div className="op-list-head">
+        <b>유료 요금제 알림 신청 {rows.length.toLocaleString()}건</b>
+        <span className="faint" style={{ fontSize: 12.5 }}>
+          {" "}— 스탠다드 {count("STANDARD")} · 프로 {count("PRO")} · 그보다 많이 {count("MORE")} · 한도 안내에서 {rows.filter((r) => r.source === "LIMIT").length}. 최근 신청부터.
+        </span>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <div style={{ minWidth: 900 }}>
+          <div className="op-thead" style={{ gridTemplateColumns: cols }}>
+            <span>이메일</span><span>요금제</span><span>예상 월 발송</span><span>누른 위치</span><span>유입 경로</span><span>워크스페이스</span><span>신청 시각</span>
+          </div>
+          {!loading && rows.length === 0 && <div className="op-import-empty">알림 신청이 없어요.</div>}
+          {rows.map((r) => (
+            <div key={r.email} className="op-trow" style={{ gridTemplateColumns: cols }}>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.email}</span>
+              <span>{PAID_PLAN_LABEL[r.plan] ?? r.plan}</span>
+              <span className="faint">{r.expectedMonthlySends != null ? `${r.expectedMonthlySends.toLocaleString()}통` : "—"}</span>
+              <span className="faint">{PAID_SOURCE_LABEL[r.source] ?? r.source}</span>
+              <span className="faint">{r.ref ?? "—"}</span>
+              <span className="faint">{r.workspaceId != null ? `#${r.workspaceId}` : "비로그인"}</span>
+              <span className="faint">{fmtDateTime(r.createdAt)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WaitlistTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsWaitlistEntry[]>("/api/ops/waitlist", onForbidden);
   const cols = "60px minmax(200px, 1fr) 160px";

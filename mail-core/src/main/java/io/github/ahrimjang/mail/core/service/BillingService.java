@@ -56,6 +56,23 @@ public class BillingService {
         this.ctx = ctx;
     }
 
+    /**
+     * 유료 요금제가 열려 있는가. 꺼져 있는 동안에는 유료 요금제로의 상향과, 무료 워크스페이스의
+     * 결제 카드 등록을 받지 않는다(화면은 알림 신청으로 바뀐다). 이미 유료 요금제인 워크스페이스의
+     * 요금제·갱신·하향·해지·카드 교체는 이 값과 무관하게 그대로다. 운영자의 수동 부여(/ops)도 그대로다.
+     */
+    private boolean paidPlansOpen;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPaidPlansOpen(
+            @org.springframework.beans.factory.annotation.Value("${app.billing.paid-plans-open:false}") boolean open) {
+        this.paidPlansOpen = open;
+    }
+
+    private static boolean isPaid(Plan plan) {
+        return plan.monthlyPriceKrw() == null || plan.monthlyPriceKrw() > 0;
+    }
+
     /** PG 위젯에 넘길 고객 식별자 — 워크스페이스에 결정적으로 대응(별도 저장 불필요). */
     public String customerKey() {
         return "ws-" + ctx.currentWorkspaceId();
@@ -68,6 +85,10 @@ public class BillingService {
             throw new IllegalArgumentException("authKey is required");
         }
         Workspace workspace = requireWorkspace();
+        if (!paidPlansOpen && !isPaid(workspace.getPlan())) {
+            // 무료 워크스페이스가 카드를 등록할 이유는 유료 상향뿐이다
+            throw new PaidPlansClosedException();
+        }
         String billingKey;
         try {
             billingKey = gateway.issueBillingKey(customerKey(), authKey);
@@ -130,6 +151,9 @@ public class BillingService {
         }
 
         // 상향 — 결제 성공이 플랜 적용의 전제
+        if (!paidPlansOpen) {
+            throw new PaidPlansClosedException();
+        }
         if (workspace.getBillingKey() == null) {
             throw new IllegalStateException("먼저 결제 카드를 등록해주세요.");
         }

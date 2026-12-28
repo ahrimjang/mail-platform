@@ -91,6 +91,32 @@ public class AuthController {
         return new io.github.ahrimjang.mail.common.SignupStatusView(waitlist.isSignupOpen());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.ahrimjang.mail.core.service.PaidPlanInterestService paidInterest;
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.ahrimjang.mail.core.port.WorkspaceContext workspaceContext;
+
+    /** 유료 요금제가 열려 있는지 — 요금제·관리 화면이 결제 버튼과 알림 신청 중 하나를 고르는 공개 조회. */
+    @org.springframework.web.bind.annotation.GetMapping("/paid-plans")
+    public io.github.ahrimjang.mail.common.PaidPlansStatusView paidPlans() {
+        return new io.github.ahrimjang.mail.common.PaidPlansStatusView(paidInterest.isPaidPlansOpen());
+    }
+
+    /** 유료 요금제 공개 전 알림 신청 — 이미 신청한 주소여도 200(created=false). 로그인 상태면 워크스페이스를 함께 남긴다. */
+    @PostMapping("/paid-plan-interest")
+    public io.github.ahrimjang.mail.common.PaidInterestResult requestPaidInterest(
+            @RequestBody io.github.ahrimjang.mail.common.PaidInterestRequest request) {
+        Long workspaceId = null;
+        try {
+            workspaceId = workspaceContext.currentWorkspaceId();
+        } catch (RuntimeException notLoggedIn) {
+            // 비로그인 신청 — 워크스페이스 없이 남긴다
+        }
+        return new io.github.ahrimjang.mail.common.PaidInterestResult(paidInterest.request(
+                request.email(), request.plan(), request.expectedMonthlySends(), request.source(),
+                request.ref(), workspaceId));
+    }
+
     /** 가입 대기 신청 — 정원 마감 중 이메일을 남긴다. 이미 신청한 주소여도 같은 202. */
     @PostMapping("/waitlist")
     public ResponseEntity<Void> joinWaitlist(

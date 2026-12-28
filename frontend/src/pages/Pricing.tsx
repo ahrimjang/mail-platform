@@ -1,6 +1,8 @@
+import PaidInterestModal from "../components/PaidInterestModal";
+import { usePaidPlansOpen, type PaidInterestPlan } from "../outpace/paidPlans";
 import PublicHeader from "../components/PublicHeader";
 import PublicFooter from "../components/PublicFooter";
-import { VAT_NOTICE, hasBusinessInfo } from "../outpace/business";
+import { VAT_NOTICE } from "../outpace/business";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -111,6 +113,9 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
 
 export default function Pricing() {
   const { token } = useAuth();
+  // 유료 요금제가 아직 열리지 않았으면 유료 카드의 버튼은 결제 대신 알림 신청을 연다
+  const paidOpen = usePaidPlansOpen();
+  const [interestPlan, setInterestPlan] = useState<PaidInterestPlan | null>(null);
   const navigate = useNavigate();
   const [plans, setPlans] = useState<PlanView[]>(PLAN_FALLBACK);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
@@ -128,10 +133,21 @@ export default function Pricing() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  /** 이 카드의 버튼이 알림 신청인가 — 유료 요금제가 닫혀 있고, 지금 플랜보다 높은 유료 플랜일 때. */
+  function asksInterest(plan: PlanView) {
+    if (paidOpen || plan.name === "ENTERPRISE" || !plan.monthlyPriceKrw) return false;
+    if (!workspace) return true;
+    return plans.findIndex((x) => x.name === plan.name) > plans.findIndex((x) => x.name === workspace.plan);
+  }
+
   async function choose(plan: PlanView) {
     setNotice(null);
     if (plan.name === "ENTERPRISE") {
       window.location.href = "mailto:support@outpacemail.com?subject=Outpace 엔터프라이즈 도입 문의";
+      return;
+    }
+    if (asksInterest(plan)) {
+      setInterestPlan(plan.name === "PRO" ? "PRO" : "STANDARD");
       return;
     }
     if (!token) {
@@ -167,6 +183,7 @@ export default function Pricing() {
 
   function ctaLabel(p: PlanView) {
     if (p.name === "ENTERPRISE") return "도입 문의";
+    if (asksInterest(p)) return "열리면 알려 주세요";
     if (!token) return p.monthlyPriceKrw === 0 ? "무료로 시작하기" : "가입하고 시작하기";
     if (workspace?.plan === p.name) return "사용 중";
     return workspace && p.name !== "ENTERPRISE"
@@ -222,6 +239,11 @@ export default function Pricing() {
                   <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--op-muted)", minHeight: 34 }}>{meta.tagline}</p>
                 </div>
                 <div style={{ fontSize: 26, fontWeight: 800 }}>{priceLine(p)}</div>
+                {!paidOpen && !!p.monthlyPriceKrw && (
+                  <p style={{ margin: "-4px 0 0", fontSize: 12.5, color: "var(--op-muted)", lineHeight: 1.6 }}>
+                    유료 요금제는 준비 중이에요. 지금은 스타터(무료)를 쓸 수 있어요.
+                  </p>
+                )}
                 <div style={{ fontSize: 13, color: "var(--op-muted)", lineHeight: 1.9 }}>
                   <div><b style={{ color: "inherit" }}>{p.monthlySendLimit != null ? `월 ${p.monthlySendLimit.toLocaleString()}통` : "발송량 협의"}</b></div>
                   <div>연락처 {p.contactLimit != null ? `${p.contactLimit.toLocaleString()}명` : "무제한"}</div>
@@ -299,7 +321,7 @@ export default function Pricing() {
                 <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 14.5, padding: "15px 0", listStyle: "none" }}>
                   {f.q}
                 </summary>
-                <p style={{ margin: "0 0 16px", fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.8 }}>{f.a}</p>
+                <p style={{ margin: "0 0 16px", fontSize: 13.5, color: "var(--op-muted)", lineHeight: 1.8 }}>{!paidOpen && f.q === "결제는 어떻게 하나요?" && <>유료 요금제는 아직 열리지 않았어요. 열리면 아래 방식으로 결제해요.{" "}</>}{f.a}</p>
               </details>
             ))}
           </div>
@@ -325,9 +347,8 @@ export default function Pricing() {
           </div>
         </section>
       </main>
-      {hasBusinessInfo() && (
-        <PublicFooter />
-      )}
+      <PublicFooter />
+      {interestPlan && <PaidInterestModal plan={interestPlan} source="PRICING" onClose={() => setInterestPlan(null)} />}
     </div>
   );
 }

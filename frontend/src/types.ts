@@ -492,6 +492,17 @@ export interface WorkspaceProfileView {
   doubleOptIn: boolean;
 }
 
+/** 유료 요금제 알림 신청 한 줄 (mail-common OpsPaidInterestEntry 미러) */
+export interface OpsPaidInterestEntry {
+  email: string;
+  plan: string;                         // STANDARD | PRO | MORE
+  expectedMonthlySends: number | null;
+  workspaceId: number | null;           // 로그인 상태에서 신청했을 때만
+  source: string;                       // PRICING | SETTINGS | LIMIT
+  ref: string | null;
+  createdAt: string;
+}
+
 /** 가입 대기 신청 한 줄 (mail-common OpsWaitlistEntry 미러) */
 export interface OpsWaitlistEntry {
   email: string;

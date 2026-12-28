@@ -168,6 +168,8 @@ services:
       # 기본값은 토스 문서의 공용 테스트 키(실결제 없음) — application.yml 과 동일
       TOSS_CLIENT_KEY: ${TOSS_CLIENT_KEY:-test_ck_docs_Ovk5rk1EwkEbP0W43n07xlzm}
       TOSS_SECRET_KEY: ${TOSS_SECRET_KEY:-test_sk_docs_OaPz8L5KdmQXkzRz3y47BMw6}
+      # 유료 요금제 공개 여부 — false 면 유료 상향을 받지 않고 화면은 알림 신청으로 바뀐다
+      APP_PAID_PLANS_OPEN: ${APP_PAID_PLANS_OPEN:-false}
     volumes:
       - uploads-data:/app/uploads
     depends_on:

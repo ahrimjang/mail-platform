@@ -2,7 +2,7 @@ import PublicHeader from "../components/PublicHeader";
 import PublicFooter from "../components/PublicFooter";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { VAT_NOTICE, hasBusinessInfo } from "../outpace/business";
+import { VAT_NOTICE } from "../outpace/business";
 import { useAuth } from "../outpace/auth";
 import { PLAN_FALLBACK, PLAN_LABEL } from "../outpace/plans";
 import {
@@ -350,9 +350,7 @@ export default function PricingCalculator() {
           </div>
         </section>
       </main>
-      {hasBusinessInfo() && (
-        <PublicFooter />
-      )}
+      <PublicFooter />
     </div>
   );
 }
