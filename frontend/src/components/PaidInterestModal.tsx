@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../outpace/auth";
@@ -25,6 +25,13 @@ export default function PaidInterestModal({ plan, source, onClose }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  // Esc 로 닫는다
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   async function submit() {
     setError(null);
@@ -77,7 +84,7 @@ export default function PaidInterestModal({ plan, source, onClose }: {
               </p>
               <label style={{ display: "block", marginBottom: 14 }}>
                 <span className="op-flabel">알림 받을 이메일</span>
-                <input className="op-input" type="email" autoComplete="email" value={email}
+                <input className="op-input" type="email" autoComplete="email" required value={email}
                        placeholder="you@company.com" onChange={(e) => setEmail(e.target.value)} />
               </label>
               <label style={{ display: "block", marginBottom: 14 }}>
@@ -87,10 +94,10 @@ export default function PaidInterestModal({ plan, source, onClose }: {
                 </select>
               </label>
               <label style={{ display: "block", marginBottom: 12 }}>
-                <span className="op-flabel">한 달에 대략 몇 통을 보내실 것 같나요? (선택)</span>
+                <span className="op-flabel">한 달에 대략 몇 통을 보낼 것 같나요? (선택)</span>
                 <input className="op-input" inputMode="numeric" value={expected}
                        onChange={(e) => setExpected(e.target.value)} />
-                <span style={{ display: "block", fontSize: 12, color: "var(--op-muted)", marginTop: 5 }}>비워 두셔도 돼요.</span>
+                <span style={{ display: "block", fontSize: 12, color: "var(--op-muted)", marginTop: 5 }}>비워 둬도 돼요.</span>
               </label>
               <p style={{ fontSize: 12, color: "var(--op-muted)", lineHeight: 1.6, margin: "0 0 4px" }}>
                 알림 한 번에만 쓰고, 알려 드린 뒤 또는 요청하시면 삭제합니다.{" "}
@@ -98,7 +105,7 @@ export default function PaidInterestModal({ plan, source, onClose }: {
               </p>
               {error && <div className="op-modal-error">{error}</div>}
               <div className="op-modal-foot">
-                <button className="op-btn op-btn-sm op-btn-ghost" onClick={onClose}>닫기</button>
+                <button className="op-btn op-btn-sm op-btn-ghost" onClick={onClose}>취소</button>
                 <button className="op-btn op-btn-sm" disabled={busy || !email.trim()} onClick={submit}>
                   {busy ? "신청 중…" : "알림 신청"}
                 </button>

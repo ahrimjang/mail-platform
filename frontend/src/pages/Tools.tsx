@@ -28,7 +28,7 @@ export default function Tools() {
           ))}
         </div>
         <p className="op-tool-local" style={{ textAlign: "center", marginTop: 20 }}>
-          모든 도구는 브라우저 안에서 계산해요. 넣은 값과 올린 파일은 서버로 보내지 않습니다.
+          모든 도구는 브라우저 안에서 계산해요. 넣은 값과 올린 파일은 서버로 보내지 않아요.
         </p>
         <section className="op-tool-section">
           <h2>함께 읽기</h2>

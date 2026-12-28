@@ -75,8 +75,9 @@ export default function ListCleaner() {
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLElement>(null);
 
-  const pastedLines = useMemo(() => countLines(pasted), [pasted]);
-  const pastedTooBig = pastedLines > MAX_LINES;
+  // 붙여 넣은 글에서 찾은 주소 조각 수 — 줄바꿈·쉼표·세미콜론으로 나눈다(정리할 때와 같은 기준)
+  const pastedCount = useMemo(() => (pasted.match(/[^\n\r,;\s][^\n\r,;]*/g) ?? []).length, [pasted]);
+  const pastedTooBig = pastedCount > MAX_LINES;
   const counts = useMemo(() => (result ? countBuckets(result) : null), [result]);
   const groups = useMemo(() => {
     const g: Record<Bucket, Entry[]> = { clean: [], duplicate: [], malformed: [], test: [], typo: [] };
@@ -247,7 +248,7 @@ export default function ListCleaner() {
               {pasted !== "" && !pastedTooBig && (
                 <span className="op-tool-meta">
                   <button type="button" className="op-linkbtn" onClick={() => { setPasted(""); inputChanged(); textRef.current?.focus(); }}>지우기</button>
-                  {" · "}{fmt(pastedLines)}줄
+                  {" · "}주소 {fmt(pastedCount)}개
                 </span>
               )}
             </div>
@@ -436,9 +437,9 @@ export default function ListCleaner() {
         <section className="op-tool-section">
           <h2>함께 보기</h2>
           <div className="op-tool-links">
-            <Link to="/pricing/calculator"><span className="op-minibadge gray">도구</span><b>요금 계산기</b><span>구독자 수와 발송 횟수로 월 요금을 나란히 계산해요.</span></Link>
-            <Link to="/guide/group-notice"><span className="op-minibadge gray">가이드</span><b>모임 공지 메일 보내기</b><span>명단을 올리고 처음에는 50명씩 보내는 순서예요.</span></Link>
-            <Link to="/makers"><span className="op-minibadge gray">안내</span><b>만드는 사람들</b><span>내 서비스의 업데이트 소식을 메일로 보내는 방법이에요.</span></Link>
+            <Link to="/pricing/calculator"><span className="op-minibadge gray">도구</span><b>요금 계산기</b><span>구독자 수와 발송 횟수로 두 가지 요금 방식을 비교해요.</span></Link>
+            <Link to="/guide/group-notice"><span className="op-minibadge gray">가이드</span><b>모임·동호회 공지 메일, 처음부터 끝까지</b><span>명단을 올리고 처음에는 50명씩 보내는 순서예요.</span></Link>
+            <Link to="/makers"><span className="op-minibadge gray">소개</span><b>만드는 사람들</b><span>내 서비스의 업데이트 소식을 메일로 보내는 방법이에요.</span></Link>
           </div>
         </section>
       </main>

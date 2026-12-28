@@ -10,9 +10,7 @@ export default function PublicHeader({ signupTo = "/signup" }: { signupTo?: stri
   const { token } = useAuth();
 
   const nav = (to: string, label: string, active: boolean) => (
-    <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to={to}
-          aria-current={active ? "page" : undefined}
-          style={active ? { fontWeight: 800, color: "var(--op-ink)" } : undefined}>
+    <Link className={`op-navlink op-hide-xs${active ? " active" : ""}`} to={to} aria-current={active ? "page" : undefined}>
       {label}
     </Link>
   );

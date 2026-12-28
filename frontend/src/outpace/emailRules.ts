@@ -44,11 +44,11 @@ function malformedReason(s: string): string {
   if (local === "") return "@ 앞이 비어 있어요";
   if (domain === "") return "@ 뒤가 비어 있어요";
   if (local.startsWith(".") || local.endsWith(".")) return "@ 앞이 점으로 시작하거나 끝나요";
-  if (local.includes("..")) return "점이 연달아 있어요";
-  if (local.length > 64) return "@ 앞이 너무 길어요";
-  if (s.length > 254) return "주소가 너무 길어요";
-  if (!domain.includes(".")) return "도메인에 점이 없어요";
-  return "주소에 쓸 수 없는 글자가 있거나 도메인 꼴이 아니에요";
+  if (local.includes("..")) return "@ 앞에 점이 연달아 있어요";
+  if (local.length > 64) return "@ 앞이 너무 길어요(64자까지)";
+  if (s.length > 254) return "주소가 너무 길어요(254자까지)";
+  if (!domain.includes(".")) return "@ 뒤에 점이 없어요(예: naver.com)";
+  return "쓸 수 없는 글자가 있거나 @ 뒤가 주소 꼴이 아니에요";
 }
 
 /** 주소 하나를 판정한다 — 순서는 서버와 같다: 형식 → 시험용 도메인 → 오타 도메인. */

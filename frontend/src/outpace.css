@@ -149,6 +149,7 @@ a.op-btn { text-decoration: none; } /* Link/a 를 버튼으로 쓸 때 밑줄 �
   background: none; border: none; font-family: inherit;
   padding: 7px 12px; border-radius: 9px; transition: color 0.12s, background 0.12s;
 }
+a.op-navlink { text-decoration: none; } /* 공개 헤더에서는 Link 로 쓴다 */
 .op-navlink:hover { color: var(--op-ink); background: var(--op-panel); }
 .op-navlink.active { color: var(--op-primary-hover); background: var(--op-primary-soft); }
 .op-navlink.stub:hover { color: var(--op-muted); background: none; }
@@ -1042,7 +1043,8 @@ textarea.op-input.rp { height: auto; padding: 9px 11px; font-size: 13px; line-he
   /* 탭 줄도 넘치면 그 자리에서 스크롤 */
   .op-tabs { overflow-x: auto; }
   /* 랜딩 헤더 버튼 — 좁은 폭에 맞게 축소 */
-  .op-topnav .op-btn-sm { height: 38px; padding: 0 13px; font-size: 13.5px; }
+  /* 높이는 줄이지 않는다(누르는 높이 44px) — 좌우 여백과 글자만 줄인다 */
+  .op-topnav .op-btn-sm { padding: 0 13px; font-size: 13.5px; }
 }
 
 @media (max-width: 480px) {
@@ -1083,6 +1085,8 @@ textarea.op-input.op-tool-text { display: block; width: 100%; height: 184px; max
 .op-tool-result { margin-top: var(--op-sp-16); border: 2px solid var(--op-primary); scroll-margin-top: 76px; }
 .op-tool-summary { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--op-sp-12); }
 .op-tool-summary h2 { margin: 0; font-size: var(--op-fs-title); font-weight: var(--op-fw-heavy); line-height: var(--op-lh-heading); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; scroll-margin-top: 92px; }
+/* 코드가 옮긴 초점(결과가 나왔을 때)에는 테두리를 그리지 않는다 */
+.op-tool-summary h2:focus { outline: none; }
 .op-tool-summary .op-linkbtn { flex: none; font-size: var(--op-fs-small); padding-top: 4px; }
 .op-tool-rows { list-style: none; margin: var(--op-sp-16) 0 0; padding: 0; border-top: 1px solid var(--op-divider); }
 .op-tool-rows > li { border-bottom: 1px solid var(--op-divider); }
@@ -1097,7 +1101,8 @@ button.op-tool-row { cursor: pointer; }
 .op-tool-list { margin: 0 0 var(--op-sp-12) 20px; padding: var(--op-sp-12); background: var(--op-surface-hover); border-radius: var(--op-radius-md); }
 .op-tool-fix { margin-bottom: var(--op-sp-10); }
 .op-tool-list .scroll { max-height: 280px; overflow-y: auto; }
-.op-tool-list .addr { font-family: var(--op-font-mono); font-size: 13px; color: var(--op-ink-2); line-height: 1.8; word-break: break-all; }
+.op-tool-list .scroll .addr, .op-tool-list .scroll .addr b { font-family: var(--op-font-mono); }
+.op-tool-list .addr { font-size: 13px; color: var(--op-ink-2); line-height: 1.8; word-break: break-all; }
 .op-tool-list .addr .why { font-family: var(--op-font); color: var(--op-muted); }
 .op-tool-list .more { margin: var(--op-sp-8) 0 0; font-size: var(--op-fs-small); color: var(--op-muted); }
 .op-tool-limit { margin: var(--op-sp-14) 0 0; padding-top: var(--op-sp-14); border-top: 1px solid var(--op-divider); font-size: var(--op-fs-small); color: var(--op-ink-3); line-height: var(--op-lh-body); }
@@ -1138,6 +1143,8 @@ button.op-tool-row { cursor: pointer; }
   .op-tool-drop { height: 132px; padding: var(--op-sp-12); gap: var(--op-sp-6); }
   .op-tool-run, .op-tool-fix, .op-tool-downloads .op-btn, .op-tool-cta .op-btn { width: 100%; }
   .op-tool-cta .actions { flex-direction: column; gap: var(--op-sp-10); }
+  .op-tool-summary { flex-direction: column; gap: var(--op-sp-4); } /* "입력 고치기"를 제목 아랫줄로 — 제목이 카드 폭을 다 쓴다 */
+  .op-tool-summary .op-linkbtn { padding-top: 0; }
   .op-tool-summary h2 { font-size: var(--op-fs-title-sm); }
   .op-tool-list .scroll { max-height: 240px; }
   .op-tool-list .addr .why { display: block; }
