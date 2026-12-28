@@ -34,6 +34,15 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
     description:
       "구독자 수와 한 달 발송 횟수를 넣으면, 구독자 수 기준 요금제와 발송량 기준 요금제의 월 요금을 나란히 계산합니다. 명단은 크고 발송은 가끔이라면 차이가 큽니다.",
   },
+  "/tools": {
+    title: "이메일 발송 무료 도구 — 명단 정리기, 요금 계산기 | Outpace",
+    description: "메일 명단 정리기와 요금 계산기. 가입 없이 쓰고, 넣은 값과 올린 파일은 브라우저 안에서만 처리됩니다.",
+  },
+  "/tools/list-cleaner": {
+    title: "이메일 명단 정리기 — 중복·형식 오류·도메인 오타 한 번에 걸러내기 | Outpace",
+    description:
+      "이메일 주소 목록을 붙여 넣거나 CSV 를 올리면 중복, 형식이 잘못된 주소, gmial.com 같은 도메인 오타를 찾아 정리된 명단을 내려받을 수 있습니다. 명단은 브라우저 안에서만 처리됩니다.",
+  },
   "/makers": {
     title: "서비스를 만드는 사람들을 위한 업데이트 메일 — 구독 API, 보낸 만큼만 | Outpace",
     description:

@@ -4,7 +4,9 @@ import BusinessFooter from "./BusinessFooter";
 /* 공개 페이지 공용 푸터 — 링크 줄 + 사업자 정보. 지금 보고 있는 페이지는 링크 대신 진한 글자로 둔다. */
 const LINKS: [string, string][] = [
   ["/guide", "사용 가이드"],
+  ["/tools", "무료 도구"],
   ["/pricing", "요금제"],
+  ["/pricing/calculator", "요금 계산기"],
   ["/makers", "만드는 사람들"],
   ["/developers", "구독 API"],
   ["/terms", "이용약관"],

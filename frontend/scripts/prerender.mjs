@@ -27,12 +27,44 @@ await build({
   logLevel: "warn",
   build: { ssr: "src/entry-prerender.tsx", outDir: ssrOut, emptyOutDir: true },
 });
-const { render, PUBLIC_PAGES, SITE_URL, calculatorFailures } = await import(pathToFileURL(resolve(ssrOut, "entry-prerender.js")).href);
+const { render, PUBLIC_PAGES, SITE_URL, calculatorFailures, listCleanerFailures, emailRuleLists } = await import(pathToFileURL(resolve(ssrOut, "entry-prerender.js")).href);
 
 // 요금 계산기의 계산 규칙 검증 — 요금제 값이나 비교 표를 고쳤는데 예시와 어긋나면 배포 전에 멈춘다
 const calcFailures = calculatorFailures();
 if (calcFailures.length > 0) {
   throw new Error("요금 계산기 검증 예시가 어긋난다:\n  " + calcFailures.join("\n  "));
+}
+
+// 메일 명단 정리기의 판정 검증 — 문안의 예시와 어긋나면 배포 전에 멈춘다
+const cleanerFailures = listCleanerFailures();
+if (cleanerFailures.length > 0) {
+  throw new Error("메일 명단 정리기 검증 예시가 어긋난다:\n  " + cleanerFailures.join("\n  "));
+}
+
+// 주소 판정 목록이 서버(EmailAddressValidator)와 같은지 — 서버 소스가 옆에 있을 때만 비교한다.
+// (배포용 이미지 빌드는 frontend 폴더만 보므로 건너뛴다. 그 경우는 mail-core 의 EmailRulesMirrorTest 가 지킨다.)
+{
+  const serverSource = resolve(root, "../mail-core/src/main/java/io/github/ahrimjang/mail/core/service/EmailAddressValidator.java");
+  const java = await readFile(serverSource, "utf8").catch(() => null);
+  if (java === null) {
+    console.log("주소 판정 목록 비교 건너뜀 — 서버 소스가 빌드 범위에 없다");
+  } else {
+    const block = (name) => {
+      const m = java.match(new RegExp(name + "\\s*=\\s*(?:Set\\.of|Map\\.ofEntries)\\(([\\s\\S]*?)\\);"));
+      if (!m) throw new Error("EmailAddressValidator 에서 " + name + " 을 찾지 못했다 — 비교 방식이 맞지 않는다");
+      return m[1];
+    };
+    const serverTest = [...block("INVALID_DOMAINS").matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort();
+    const serverTypo = [...block("TYPO_DOMAINS").matchAll(/Map\.entry\("([^"]+)",\s*"([^"]+)"\)/g)].map((x) => x[1] + "→" + x[2]).sort();
+    const frontTest = [...emailRuleLists.testDomains].sort();
+    const frontTypo = Object.entries(emailRuleLists.typoDomains).map(([k, v]) => k + "→" + v).sort();
+    if (serverTest.join() !== frontTest.join() || serverTypo.join() !== frontTypo.join()) {
+      throw new Error("주소 판정 목록이 서버와 다르다 — EmailAddressValidator 와 src/outpace/emailRules.ts 를 맞춘다\n"
+        + "  시험용 도메인  서버 " + serverTest.length + "개 / 프런트 " + frontTest.length + "개\n"
+        + "  오타 도메인    서버 " + serverTypo.length + "쌍 / 프런트 " + frontTypo.length + "쌍");
+    }
+    console.log("주소 판정 목록 서버와 같음 — 시험용 " + frontTest.length + "개, 오타 " + frontTypo.length + "쌍");
+  }
 }
 
 const shell = await readFile(resolve(dist, "index.html"), "utf8");
@@ -86,7 +118,7 @@ function faqJsonLd(body) {
 }
 
 // FAQ 구조화 데이터를 붙일 경로
-const FAQ_PAGES = new Set(["/pricing", "/pricing/calculator", "/makers", "/guide/product-update-email", "/guide/group-notice", "/guide/sender-authentication"]);
+const FAQ_PAGES = new Set(["/pricing", "/pricing/calculator", "/tools/list-cleaner", "/makers", "/guide/product-update-email", "/guide/group-notice", "/guide/sender-authentication"]);
 
 // 서치콘솔·서치어드바이저 소유 확인 — 값이 있을 때만 넣는다(빌드 인자, 없으면 태그 자체가 없다)
 const verification = [

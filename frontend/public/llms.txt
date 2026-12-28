@@ -76,6 +76,8 @@ Outpace 는 명단은 크지만 자주 보내지 않는 곳에 맞습니다. 대
 - [서비스 소개](https://outpacemail.com/): 무엇을 하는 서비스이고 누구에게 맞는지
 - [요금제](https://outpacemail.com/pricing): 요금제별 가격·한도·기능 비교와 자주 묻는 질문
 - [요금 계산기](https://outpacemail.com/pricing/calculator): 구독자 수와 월 발송 횟수로 구독자 수 기준 요금과 발송량 기준 요금을 나란히 계산
+- [무료 도구](https://outpacemail.com/tools): 메일 명단 정리기, 요금 계산기
+- [메일 명단 정리기](https://outpacemail.com/tools/list-cleaner): 이메일 주소 목록에서 중복·형식 오류·도메인 오타를 찾아 정리된 명단을 내려받는 도구. 명단은 브라우저 안에서만 처리
 - [만드는 사람들](https://outpacemail.com/makers): 사이드 프로젝트·1인 서비스의 업데이트 메일
 - [내 서비스 업데이트 소식, 메일로 보내기](https://outpacemail.com/guide/product-update-email): 구독 폼 연결부터 첫 발송까지
 - [사용 가이드](https://outpacemail.com/guide): 연락처 가져오기부터 첫 발송, 결과 확인까지

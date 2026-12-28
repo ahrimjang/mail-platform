@@ -9,11 +9,19 @@ import App from "./App.tsx";
 import { PUBLIC_PAGES, SITE_URL } from "./seo";
 import { PLAN_FALLBACK } from "./outpace/plans";
 import { checkCompareExamples } from "./outpace/priceCompare";
+import { checkListCleanerExamples } from "./outpace/listCleaner";
+import { TEST_DOMAINS, TYPO_DOMAINS } from "./outpace/emailRules";
 
 export { PUBLIC_PAGES, SITE_URL };
 
 /** 요금 계산기의 검증 예시를 빌드 시점 요금제 값으로 돌린다 — 어긋난 줄 목록(빈 배열이면 통과). */
 export const calculatorFailures = (): string[] => checkCompareExamples(PLAN_FALLBACK);
+
+/** 메일 명단 정리기의 검증 예시 — 어긋난 줄 목록(빈 배열이면 통과). */
+export const listCleanerFailures = (): string[] => checkListCleanerExamples();
+
+/** 프런트가 들고 있는 주소 판정 목록 — 빌드가 서버 소스의 목록과 비교한다. */
+export const emailRuleLists = { testDomains: [...TEST_DOMAINS], typoDomains: { ...TYPO_DOMAINS } };
 
 /** 로그인하지 않은 방문자가 보는 그 경로의 화면을 HTML 문자열로. */
 export function render(path: string): string {

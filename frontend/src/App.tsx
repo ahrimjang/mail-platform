@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./outpace/auth";
 import { useSeo } from "./seo";
+import Tools from "./pages/Tools";
+import ListCleaner from "./pages/ListCleaner";
 import AppShell from "./components/AppShell";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -71,6 +73,9 @@ function AppRoutes() {
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/makers" element={<Makers />} />
       <Route path="/pricing/calculator" element={<PricingCalculator />} />
+      {/* 무료 도구 — 가입 없이 쓰는 공개 페이지 */}
+      <Route path="/tools" element={<Tools />} />
+      <Route path="/tools/list-cleaner" element={<ListCleaner />} />
       {/* 비밀번호 재설정: 메일 링크로 진입하므로 게이트 없음 */}
       <Route path="/forgot-password" element={<AuthOnly><ForgotPassword /></AuthOnly>} />
       <Route path="/reset-password" element={<ResetPassword />} />

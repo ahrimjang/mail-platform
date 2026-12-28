@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PURPOSE_LABEL } from "../outpace/purpose";
-import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsPaidInterestEntry, OpsSignalsView, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
+import type { CampaignStatus, OpsAuditEntry, OpsCampaignRow, OpsFunnelView, OpsFunnelWeek, OpsPaidInterestEntry, OpsSignalsView, OpsToolUsageRow, OpsWaitlistEntry, OpsWorkspaceRow } from "../types";
 import {
   ACTION_LABEL, BounceBadge, CampaignTable, PLAN_LABEL, ReasonModal, fmtDate, fmtDateTime, opsAction,
 } from "../outpace/ops";
@@ -69,6 +69,7 @@ export default function Ops() {
       {tab === "campaigns" && <CampaignsTab onForbidden={setForbidden} />}
       {tab === "signals" && <SignalsTab onForbidden={setForbidden} />}
       {tab === "funnel" && <FunnelTab onForbidden={setForbidden} />}
+      {tab === "funnel" && <ToolUsageCard onForbidden={setForbidden} />}
       {tab === "waitlist" && <WaitlistTab onForbidden={setForbidden} />}
       {tab === "paid" && <PaidInterestTab onForbidden={setForbidden} />}
       {tab === "audit" && <AuditTab onForbidden={setForbidden} />}
@@ -298,6 +299,35 @@ const FUNNEL_STEPS: { key: keyof Omit<OpsFunnelWeek, "weekStart">; label: string
   { key: "paidInterest", label: "유료 알림 신청" },
 ];
 const FUNNEL_COLS = "120px repeat(10, minmax(72px, 1fr))";
+
+const TOOL_LABEL: Record<string, string> = { "list-cleaner": "메일 명단 정리기" };
+
+/* 공개 도구 사용 횟수 — 도구가 일을 끝낸 횟수만 센다(넣은 값은 오지 않는다). 최근 60일. */
+function ToolUsageCard({ onForbidden }: { onForbidden: (reason: string) => void }) {
+  const { data, loading } = useOpsFetch<OpsToolUsageRow[]>("/api/ops/tool-usage", onForbidden);
+  const rows = data ?? [];
+  const total = rows.reduce((sum, r) => sum + r.uses, 0);
+  const cols = "140px minmax(160px, 1fr) 100px";
+  return (
+    <div className="op-card" style={{ marginTop: 16 }}>
+      <div className="op-list-head">
+        <b>도구 사용 횟수 {total.toLocaleString()}회</b>
+        <span className="faint" style={{ fontSize: 12.5 }}> — 최근 60일. 도구가 결과를 낸 횟수이고 방문 수가 아니에요.</span>
+      </div>
+      <div className="op-thead" style={{ gridTemplateColumns: cols }}>
+        <span>날짜</span><span>도구</span><span>횟수</span>
+      </div>
+      {!loading && rows.length === 0 && <div className="op-import-empty">아직 사용 기록이 없어요.</div>}
+      {rows.map((r) => (
+        <div key={r.day + r.tool} className="op-trow" style={{ gridTemplateColumns: cols }}>
+          <span className="faint">{r.day}</span>
+          <span>{TOOL_LABEL[r.tool] ?? r.tool}</span>
+          <span>{r.uses.toLocaleString()}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function FunnelTab({ onForbidden }: { onForbidden: (reason: string) => void }) {
   const { data, loading } = useOpsFetch<OpsFunnelView>("/api/ops/funnel", onForbidden);

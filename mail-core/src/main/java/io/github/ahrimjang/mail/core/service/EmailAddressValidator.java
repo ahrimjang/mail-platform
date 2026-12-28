@@ -45,6 +45,15 @@ public final class EmailAddressValidator {
             Map.entry("hotmial.com", "hotmail.com"), Map.entry("outlok.com", "outlook.com"),
             Map.entry("yaho.com", "yahoo.com"), Map.entry("yahooo.com", "yahoo.com"));
 
+    /** 공개 도구(메일 명단 정리기)의 프런트 목록과 같은지 검사하는 테스트용 — 목록을 고치면 frontend/src/outpace/emailRules.ts 도 함께 고친다. */
+    static Set<String> invalidDomains() {
+        return INVALID_DOMAINS;
+    }
+
+    static Map<String, String> typoDomains() {
+        return TYPO_DOMAINS;
+    }
+
     public enum Verdict {
         /** 배달 시도해도 되는 주소. */
         OK,

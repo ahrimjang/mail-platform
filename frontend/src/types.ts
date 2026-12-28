@@ -495,6 +495,13 @@ export interface WorkspaceProfileView {
   doubleOptIn: boolean;
 }
 
+/** 공개 도구 사용 횟수 한 줄 (mail-common OpsToolUsageRow 미러) */
+export interface OpsToolUsageRow {
+  tool: string;   // list-cleaner …
+  day: string;    // YYYY-MM-DD
+  uses: number;
+}
+
 /** 유료 요금제 알림 신청 한 줄 (mail-common OpsPaidInterestEntry 미러) */
 export interface OpsPaidInterestEntry {
   email: string;
