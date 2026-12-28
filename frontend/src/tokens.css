@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Outpace 디자인 토큰 — 값의 선언은 이 파일 한 곳에서만 한다.
+   목록과 쓰임은 docs/design/TOKENS.md 와 같아야 한다(바꾸려면 문서를 먼저 고친다).
+   outpace.css 와 컴포넌트는 var(--op-…) 로 쓰기만 하고, 대체값(var(--x, #…))은 쓰지 않는다.
+   ========================================================================== */
+
+:root {
+  /* ── 색: 글자 */
+  --op-ink: #18181b;
+  --op-ink-2: #3f3f46;
+  --op-ink-3: #52525b;
+  --op-muted: #71717a;
+  --op-faint: #a1a1aa;
+  --op-on-primary: #ffffff;
+
+  /* ── 색: 배경·표면 */
+  --op-page: #fbfbfc;
+  --op-surface: #ffffff;
+  --op-panel: #f4f4f5;
+  --op-surface-hover: #fafafa;
+  --op-row-hover: #f8faff;
+  --op-track: #f1f1f4;
+
+  /* ── 색: 경계 */
+  --op-border: #ededf0;
+  --op-border-input: #e4e4e7;
+  --op-border-strong: #d4d4d8;
+  --op-divider: #f4f4f5;
+
+  /* ── 색: 강조 */
+  --op-primary: #2563eb;
+  --op-primary-hover: #1d4ed8;
+  --op-primary-soft: #eff6ff;
+  --op-primary-light: #60a5fa;
+  --op-grad-primary: linear-gradient(180deg, #3b82f6, #2563eb);
+  --op-grad-bar: linear-gradient(90deg, #60a5fa, #2563eb);
+
+  /* ── 색: 상태 */
+  --op-green: #16a34a;        /* 도형 전용 — 글자에는 --op-green-700 */
+  --op-green-700: #15803d;
+  --op-green-soft: #f0fdf4;
+  --op-amber: #b45309;
+  --op-amber-soft: #fffbeb;
+  --op-amber-border: #fde68a;
+  --op-red: #dc2626;
+  --op-red-soft: #fef2f2;
+  --op-red-border: #fecaca;
+
+  /* ── 색: 코드 창(.op-code-* 안에서만) */
+  --op-code-bg: #0f172a;
+  --op-code-bar: #0b1220;
+  --op-code-border: #1e293b;
+  --op-code-text: #e2e8f0;
+  --op-code-muted: #94a3b8;
+
+  /* ── 글자 */
+  --op-font: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --op-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --op-fs-caption: 11px;
+  --op-fs-meta: 12px;
+  --op-fs-small: 13px;
+  --op-fs-body: 14px;
+  --op-fs-body-lg: 15px;
+  --op-fs-lead: 16px;
+  --op-fs-title-sm: 18px;
+  --op-fs-title: 20px;
+  --op-fs-heading: 24px;
+  --op-fs-display-sm: 30px;
+  --op-fs-display: 40px;
+
+  --op-fw-regular: 400;
+  --op-fw-medium: 500;
+  --op-fw-semibold: 600;
+  --op-fw-bold: 700;
+  --op-fw-heavy: 800;
+
+  --op-lh-none: 1;
+  --op-lh-heading: 1.3;
+  --op-lh-ui: 1.5;
+  --op-lh-body: 1.7;
+  --op-lh-prose: 1.85;
+
+  /* ── 간격(이름의 숫자가 px) */
+  --op-sp-2: 2px;
+  --op-sp-4: 4px;
+  --op-sp-6: 6px;
+  --op-sp-8: 8px;
+  --op-sp-10: 10px;
+  --op-sp-12: 12px;
+  --op-sp-14: 14px;
+  --op-sp-16: 16px;
+  --op-sp-20: 20px;
+  --op-sp-24: 24px;
+  --op-sp-32: 32px;
+  --op-sp-40: 40px;
+  --op-sp-48: 48px;
+  --op-sp-56: 56px;
+  --op-sp-64: 64px;
+  --op-sp-80: 80px;
+
+  /* ── 둥글기 */
+  --op-radius-xs: 4px;
+  --op-radius-sm: 8px;
+  --op-radius-md: 10px;
+  --op-radius-lg: 12px;
+  --op-radius-xl: 16px;
+  --op-radius-pill: 999px;
+  --op-radius-circle: 50%;
+
+  /* ── 그림자 */
+  --op-shadow-card: 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px rgba(24, 24, 27, 0.04);
+  --op-shadow-lift: 0 10px 24px -12px rgba(24, 24, 27, 0.18);
+  --op-shadow-float: 0 6px 28px -10px rgba(24, 24, 27, 0.2);
+  --op-shadow-pop: 0 3px 10px rgba(37, 99, 235, 0.4);
+  --op-shadow-btn: 0 1px 2px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --op-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.35);
+
+  /* ── 움직임 */
+  --op-dur-fast: 0.12s;
+  --op-dur-base: 0.18s;
+  --op-dur-slow: 0.35s;
+  --op-dur-progress: 0.5s;
+
+  /* ── 층 */
+  --op-z-raised: 3;
+  --op-z-sticky: 10;
+  --op-z-dropdown: 20;
+  --op-z-drawer: 30;
+  --op-z-modal: 40;
+  --op-z-popover: 50;
+  --op-z-toast: 60;
+
+  /* ── 치수 */
+  --op-h-control: 44px;
+  --op-h-control-sm: 36px;
+  --op-h-control-lg: 50px;
+  --op-h-topnav: 60px;
+  --op-w-container: 1080px;
+  --op-w-container-mid: 880px;
+  --op-w-prose: 760px;
+  --op-w-narrow: 560px;
+  --op-w-modal: 440px;
+  --op-w-auth: 360px;
+}
+
+/* 아주 좁은 화면에서는 가장 큰 제목 두 단계를 내린다(TOKENS 2.1) */
+@media (max-width: 480px) {
+  :root {
+    --op-fs-display: 30px;
+    --op-fs-display-sm: 24px;
+  }
+}

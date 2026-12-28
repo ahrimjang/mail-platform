@@ -4,34 +4,15 @@
    so it stays isolated from the legacy console styles in index.css.
    ========================================================================== */
 
-:root {
-  --op-primary: #2563eb;
-  --op-primary-hover: #1d4ed8;
-  --op-primary-soft: #eff6ff;
-  --op-ink: #18181b;
-  --op-ink-2: #3f3f46;
-  --op-ink-3: #52525b;
-  --op-muted: #71717a;
-  --op-faint: #a1a1aa;
-  --op-page: #fbfbfc;
-  --op-surface: #ffffff;
-  --op-panel: #f4f4f5;
-  --op-border: #ededf0;
-  --op-border-input: #e4e4e7;
-  --op-divider: #f4f4f5;
-  --op-green: #16a34a;
-  --op-green-700: #15803d;
-  --op-green-soft: #f0fdf4;
-  --op-amber: #b45309;
-  --op-amber-soft: #fffbeb;
-  --op-red: #dc2626;
-  --op-red-soft: #fef2f2;
-  --op-shadow-card: 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px rgba(24, 24, 27, 0.04);
-  --op-shadow-lift: 0 10px 24px -12px rgba(24, 24, 27, 0.18);
-  --op-grad-primary: linear-gradient(180deg, #3b82f6, #2563eb);
-  --op-grad-bar: linear-gradient(90deg, #60a5fa, #2563eb);
-  --op-shadow-float: 0 6px 28px -10px rgba(24, 24, 27, 0.2);
-  --op-shadow-pop: 0 3px 10px rgba(37, 99, 235, 0.4);
+/* 색·크기 같은 값의 선언은 tokens.css 에 있다 — 여기서는 쓰기만 한다. */
+
+/* 체크박스·라디오는 글 옆에 놓이는 작은 칸이다 — index.css 의 "입력창은 가로를 다 쓴다" 규칙에서 뺀다
+   (안 빼면 글이 오른쪽 끝으로 밀리고 칸이 줄 가운데에 뜬다). */
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  padding: 0;
+  flex-shrink: 0;
 }
 
 @keyframes pwPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
