@@ -1,6 +1,7 @@
+import PublicHeader from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import BusinessFooter from "../components/BusinessFooter";
+import { Link } from "react-router-dom";
 import { VAT_NOTICE, hasBusinessInfo } from "../outpace/business";
 import { useAuth } from "../outpace/auth";
 import { PLAN_FALLBACK, PLAN_LABEL } from "../outpace/plans";
@@ -131,7 +132,6 @@ const proseStyle = { fontSize: 14.5, color: "var(--op-muted)", lineHeight: 1.85,
 
 export default function PricingCalculator() {
   const { token } = useAuth();
-  const navigate = useNavigate();
   const [plans, setPlans] = useState<PlanView[]>(PLAN_FALLBACK);
   const [subscribersText, setSubscribersText] = useState("5000");
   const [frequency, setFrequency] = useState<number | "custom">(1);
@@ -166,23 +166,7 @@ export default function PricingCalculator() {
 
   return (
     <div className="op-root" style={{ minHeight: "100vh" }}>
-      <header className="op-topnav">
-        <div className="op-topnav-left">
-          <div className="op-logo" onClick={() => navigate("/")}>
-            <div className="op-logo-badge"><span className="tri" /></div>
-            <span>Outpace</span>
-          </div>
-        </div>
-        <div className="op-topnav-right">
-          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/pricing">요금제</Link>
-          {token
-            ? <Link className="op-btn op-btn-sm op-btn-ghost" to="/">대시보드로</Link>
-            : <>
-                <Link className="op-btn op-btn-sm op-btn-ghost" to="/login">로그인</Link>
-                <Link className="op-btn op-btn-sm" to="/signup">무료로 시작</Link>
-              </>}
-        </div>
-      </header>
+      <PublicHeader />
 
       <main className="op-container op-fade" style={{ padding: "44px 24px 64px", maxWidth: 860 }}>
         <div style={{ textAlign: "center", marginBottom: 30 }}>
@@ -367,9 +351,7 @@ export default function PricingCalculator() {
         </section>
       </main>
       {hasBusinessInfo() && (
-        <footer style={{ borderTop: "1px solid var(--op-border)", padding: "18px 24px 26px", textAlign: "center" }}>
-          <BusinessFooter />
-        </footer>
+        <PublicFooter />
       )}
     </div>
   );

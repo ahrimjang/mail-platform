@@ -1,5 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../outpace/auth";
+import PublicHeader from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
+import { Link } from "react-router-dom";
 
 /* 구독 API 연동 가이드 — 외부 사이트의 구독 폼을 Outpace 명단으로 잇는 방법.
    공개 페이지(비로그인 방문자도 연동 방법을 보고 가입을 결정한다). */
@@ -19,28 +20,10 @@ function Row({ code, name, desc }: { code?: boolean; name: string; desc: string 
 }
 
 export default function Developers() {
-  const navigate = useNavigate();
-  const { token } = useAuth();
 
   return (
     <div className="op-root" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <header className="op-topnav">
-        <div className="op-topnav-left">
-          <div className="op-logo" onClick={() => navigate("/")}>
-            <div className="op-logo-badge"><span className="tri" /></div>
-            <span>Outpace</span>
-          </div>
-        </div>
-        <div className="op-topnav-right">
-          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/pricing">요금제</Link>
-          {token
-            ? <Link className="op-btn op-btn-sm" to="/">대시보드로</Link>
-            : <>
-                <Link className="op-btn op-btn-sm op-btn-ghost" to="/login">로그인</Link>
-                <Link className="op-btn op-btn-sm" to="/signup">무료로 시작</Link>
-              </>}
-        </div>
-      </header>
+      <PublicHeader />
 
       <main className="op-container-mid op-fade" style={{ padding: "44px 24px 72px", flex: 1, width: "100%" }}>
         <h2 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.02em", margin: 0 }}>구독 API</h2>
@@ -193,14 +176,7 @@ app.post("/my-subscribe", async (req, res) => {
         </article>
       </main>
 
-      <footer style={{ borderTop: "1px solid var(--op-border)", padding: "22px 24px", textAlign: "center",
-                       fontSize: 12.5, color: "var(--op-faint)" }}>
-        © 2026 Outpace · <Link to="/pricing" className="op-linkbtn" style={{ fontWeight: 600 }}>요금제</Link> ·{" "}
-        <Link to="/makers" className="op-linkbtn" style={{ fontWeight: 600 }}>만드는 사람들</Link> ·{" "}
-        <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
-        <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}
-        <a className="op-linkbtn" style={{ fontWeight: 600 }} href="mailto:support@outpacemail.com?subject=Outpace 문의">문의</a>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

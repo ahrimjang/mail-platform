@@ -1,4 +1,5 @@
-import BusinessFooter from "../components/BusinessFooter";
+import PublicHeader from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
 import { VAT_NOTICE, hasBusinessInfo } from "../outpace/business";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -178,22 +179,7 @@ export default function Pricing() {
   return (
     <div className="op-root" style={{ minHeight: "100vh" }}>
       {/* 콘솔 셸과 같은 topnav 프레임 — 공개 페이지라 로고 + CTA만 얹는다 */}
-      <header className="op-topnav">
-        <div className="op-topnav-left">
-          <div className="op-logo" onClick={() => navigate("/")}>
-            <div className="op-logo-badge"><span className="tri" /></div>
-            <span>Outpace</span>
-          </div>
-        </div>
-        <div className="op-topnav-right">
-          {token
-            ? <Link className="op-btn op-btn-sm op-btn-ghost" to="/">대시보드로</Link>
-            : <>
-                <Link className="op-btn op-btn-sm op-btn-ghost" to="/login">로그인</Link>
-                <Link className="op-btn op-btn-sm" to="/signup">무료로 시작</Link>
-              </>}
-        </div>
-      </header>
+      <PublicHeader />
 
       <main className="op-container op-fade" style={{ padding: "44px 24px 64px" }}>
         {/* 히어로 */}
@@ -340,9 +326,7 @@ export default function Pricing() {
         </section>
       </main>
       {hasBusinessInfo() && (
-        <footer style={{ borderTop: "1px solid var(--op-border)", padding: "18px 24px 26px", textAlign: "center" }}>
-          <BusinessFooter />
-        </footer>
+        <PublicFooter />
       )}
     </div>
   );

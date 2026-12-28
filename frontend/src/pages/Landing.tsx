@@ -1,5 +1,6 @@
-import BusinessFooter from "../components/BusinessFooter";
-import { Link, useNavigate } from "react-router-dom";
+import PublicHeader from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
+import { Link } from "react-router-dom";
 
 /* 로그인 전 첫 화면 — 서비스 소개 랜딩. 콘솔 셸과 같은 op-topnav 프레임을 쓰고,
    기능 설명은 실제 구현된 것만 담는다(과장 금지). */
@@ -44,23 +45,10 @@ const STEPS: { n: string; title: string; desc: string }[] = [
 ];
 
 export default function Landing() {
-  const navigate = useNavigate();
 
   return (
     <div className="op-root" style={{ minHeight: "100vh" }}>
-      <header className="op-topnav">
-        <div className="op-topnav-left">
-          <div className="op-logo" onClick={() => navigate("/")}>
-            <div className="op-logo-badge"><span className="tri" /></div>
-            <span>Outpace</span>
-          </div>
-        </div>
-        <div className="op-topnav-right">
-          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/pricing">요금제</Link>
-          <Link className="op-btn op-btn-sm op-btn-ghost" to="/login">로그인</Link>
-          <Link className="op-btn op-btn-sm" to="/signup">무료로 시작</Link>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main className="op-fade">
         {/* 히어로 — 포지셔닝: 구독자 수 과금이 아닌 발송량 종량제 */}
@@ -178,17 +166,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer style={{ borderTop: "1px solid var(--op-border)", padding: "22px 24px", textAlign: "center",
-                       fontSize: 12.5, color: "var(--op-faint)" }}>
-        © 2026 Outpace · <Link to="/guide" className="op-linkbtn" style={{ fontWeight: 600 }}>사용 가이드</Link> ·{" "}
-        <Link to="/pricing" className="op-linkbtn" style={{ fontWeight: 600 }}>요금제</Link> ·{" "}
-<Link to="/makers" className="op-linkbtn" style={{ fontWeight: 600 }}>만드는 사람들</Link> ·{" "}
-        <Link to="/developers" className="op-linkbtn" style={{ fontWeight: 600 }}>구독 API</Link> ·{" "}
-        <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
-        <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link> ·{" "}
-        <a className="op-linkbtn" style={{ fontWeight: 600 }} href="mailto:support@outpacemail.com?subject=Outpace 문의">문의</a>
-        <BusinessFooter />
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

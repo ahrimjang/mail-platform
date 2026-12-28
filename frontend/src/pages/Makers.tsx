@@ -1,5 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
-import BusinessFooter from "../components/BusinessFooter";
+import PublicHeader from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
+import { Link } from "react-router-dom";
 import { useAuth } from "../outpace/auth";
 import { PLAN_FALLBACK } from "../outpace/plans";
 import { comparePrices } from "../outpace/priceCompare";
@@ -94,30 +95,12 @@ function Bullets({ items }: { items: [string, React.ReactNode][] }) {
 
 export default function Makers() {
   const { token } = useAuth();
-  const navigate = useNavigate();
   const startTo = token ? "/" : SIGNUP;
   const startLabel = token ? "대시보드로 가기" : "무료로 시작하기";
 
   return (
     <div className="op-root" style={{ minHeight: "100vh" }}>
-      <header className="op-topnav">
-        <div className="op-topnav-left">
-          <div className="op-logo" onClick={() => navigate("/")}>
-            <div className="op-logo-badge"><span className="tri" /></div>
-            <span>Outpace</span>
-          </div>
-        </div>
-        <div className="op-topnav-right">
-          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/pricing">요금제</Link>
-          <Link className="op-btn op-btn-sm op-btn-ghost op-hide-xs" to="/developers">개발자 문서</Link>
-          {token
-            ? <Link className="op-btn op-btn-sm" to="/">대시보드로</Link>
-            : <>
-                <Link className="op-btn op-btn-sm op-btn-ghost" to="/login">로그인</Link>
-                <Link className="op-btn op-btn-sm" to={SIGNUP}>무료로 시작</Link>
-              </>}
-        </div>
-      </header>
+      <PublicHeader signupTo={SIGNUP} />
 
       <main className="op-fade">
         {/* 히어로 */}
@@ -280,15 +263,7 @@ export default function Makers() {
         </section>
       </main>
 
-      <footer style={{ borderTop: "1px solid var(--op-border)", padding: "22px 24px", textAlign: "center", fontSize: 12.5, color: "var(--op-faint)" }}>
-        © 2026 Outpace · <Link to="/guide" className="op-linkbtn" style={{ fontWeight: 600 }}>사용 가이드</Link> ·{" "}
-        <Link to="/pricing" className="op-linkbtn" style={{ fontWeight: 600 }}>요금제</Link> ·{" "}
-        <b style={{ color: "var(--op-ink-2)" }}>만드는 사람들</b> ·{" "}
-        <Link to="/developers" className="op-linkbtn" style={{ fontWeight: 600 }}>구독 API</Link> ·{" "}
-        <Link to="/terms" className="op-linkbtn" style={{ fontWeight: 600 }}>이용약관</Link> ·{" "}
-        <Link to="/privacy" className="op-linkbtn" style={{ fontWeight: 600 }}>개인정보처리방침</Link>
-        <BusinessFooter />
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
