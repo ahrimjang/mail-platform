@@ -205,10 +205,28 @@
 **뒤로** `op-back`(221): 상세 페이지 제목 위의 "← 캠페인".
 
 정리할 점:
-- 공개 상단바·푸터를 `PublicHeader`·`PublicFooter` 로(D-UI-04). 메뉴 구성 권고: 왼쪽 로고, 오른쪽 "요금제 · 가이드 · 로그인 · [무료로 시작]". 480px 이하는 "로그인 · [무료로 시작]"만 남기고 나머지는 푸터에 있다. 로그인한 상태면 오른쪽이 "[대시보드로]" 하나.
+- 공개 상단바·푸터를 `PublicHeader`·`PublicFooter` 로(D-UI-04, 승인됨 2026-12-28). 확정: 왼쪽 로고, 오른쪽 "요금제 · 가이드"(글자 링크) + "[로그인] [무료로 시작]"(버튼). 480px 이하는 버튼 둘만 남기고 글자 링크는 푸터에 있다. 로그인한 상태면 버튼 자리가 "[대시보드로]" 하나. 항목별 모양·간격·푸터 링크 순서는 BACKLOG-design 의 D-UI-04.
 - 로고가 `div onClick`(7곳) → `Link`.
 - 지금 위치 표시에 `aria-current="page"`.
 - 콘솔 내비 9개가 900~1100px 에서 검색창과 부딪히는지 화면 확인 필요(이번에 보지 못함).
+
+## 아이콘
+
+직접 그린 선 아이콘만 쓴다. 외부 아이콘 세트·아이콘 글꼴·그림 문자는 쓰지 않는다(2026-12-28 승인).
+
+| 항목 | 값 |
+|---|---|
+| 격자 | `viewBox="0 0 24 24"`. 도형은 3~21 안에 그린다(가장자리 3 은 비운다) |
+| 선 | `fill="none"` `stroke="currentColor"` `stroke-width="2"` `stroke-linecap="round"` `stroke-linejoin="round"` |
+| 색 | `currentColor` — 놓인 자리의 글자색을 따른다. 타일 안에서는 `--op-primary`, 버튼 안에서는 버튼 글자색, 보조 자리는 `--op-ink-3` |
+| 크기 | 24px(카드의 타일 안) / 18px(버튼·내비 안) / 14~16px(입력 안, 작은 버튼). 16px 이하로 그릴 때도 `viewBox` 와 `stroke-width` 는 그대로 둔다 |
+| 타일 | 42×42, 둥글기 `--op-radius-md`, 바탕 `--op-primary-soft`. 대시보드 KPI 의 `op-kpi-ico`(32×32)와 같은 계열 |
+| 모양 | 도형 5개 이하, 글자·숫자를 넣지 않는다, 면을 채우지 않는다 |
+| 접근성 | 장식이면 `aria-hidden="true"`. 아이콘만 있는 버튼은 버튼에 `aria-label` |
+
+원본 견본: [assets/landing-icons.svg](assets/landing-icons.svg) — 랜딩용 9종(`people` `calendar` `megaphone` `send` `chart` `split` `filter` `blocks` `shield`). 콘솔에 이미 있는 인라인 아이콘(햄버거, 돋보기, 종)도 같은 규격이다(선 굵기 2~2.2 → 2 로 맞춘다). 새 아이콘이 필요하면 이 견본 파일에 먼저 더한다.
+
+구현: `components/Icon.tsx` 하나에 이름으로 고르는 방식(D-UI-21).
 
 ## 페이지 머리 `.op-pagehead`
 
