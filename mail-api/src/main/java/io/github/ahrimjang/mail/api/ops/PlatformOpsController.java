@@ -96,6 +96,11 @@ public class PlatformOpsController {
     }
 
     /** 가입 대기 신청 명단 — 정원 마감 중 남긴 이메일, 신청순. */
+    @GetMapping("/tool-usage")
+    public List<io.github.ahrimjang.mail.common.OpsToolUsageRow> toolUsage() {
+        return ops.toolUsage();
+    }
+
     @GetMapping("/paid-interest")
     public List<io.github.ahrimjang.mail.common.OpsPaidInterestEntry> paidInterests() {
         return ops.paidInterests();

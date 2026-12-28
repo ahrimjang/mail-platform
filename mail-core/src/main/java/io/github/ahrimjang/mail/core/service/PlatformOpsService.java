@@ -211,6 +211,24 @@ public class PlatformOpsService {
         this.paidInterests = paidInterests;
     }
 
+    private io.github.ahrimjang.mail.core.port.ToolUsageRepository toolUsage;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setToolUsage(io.github.ahrimjang.mail.core.port.ToolUsageRepository toolUsage) {
+        this.toolUsage = toolUsage;
+    }
+
+    /** 공개 도구의 날짜별 사용 횟수 — 최근 60일, 최근 날짜부터. */
+    public List<io.github.ahrimjang.mail.common.OpsToolUsageRow> toolUsage() {
+        requireOperator();
+        if (toolUsage == null) {
+            return List.of();
+        }
+        return toolUsage.findSince(java.time.LocalDate.now().minusDays(60)).stream()
+                .map(r -> new io.github.ahrimjang.mail.common.OpsToolUsageRow(r.tool(), r.day().toString(), r.uses()))
+                .toList();
+    }
+
     /** 유료 요금제 알림 신청 명단 — 최근 신청부터. 안내는 운영자가 직접 한다(자동 발송 없음). */
     public List<io.github.ahrimjang.mail.common.OpsPaidInterestEntry> paidInterests() {
         requireOperator();

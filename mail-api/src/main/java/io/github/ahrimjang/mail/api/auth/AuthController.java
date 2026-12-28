@@ -96,6 +96,16 @@ public class AuthController {
     @org.springframework.beans.factory.annotation.Autowired
     private io.github.ahrimjang.mail.core.port.WorkspaceContext workspaceContext;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.ahrimjang.mail.core.service.ToolUsageService toolUsage;
+
+    /** 공개 도구 사용 1회 기록 — 도구 이름만 받는다(넣은 값은 오지 않는다). 모르는 이름이어도 같은 204. */
+    @PostMapping("/tool-use")
+    public ResponseEntity<Void> toolUse(@RequestBody io.github.ahrimjang.mail.common.ToolUseRequest request) {
+        toolUsage.record(request.tool());
+        return ResponseEntity.noContent().build();
+    }
+
     /** 유료 요금제가 열려 있는지 — 요금제·관리 화면이 결제 버튼과 알림 신청 중 하나를 고르는 공개 조회. */
     @org.springframework.web.bind.annotation.GetMapping("/paid-plans")
     public io.github.ahrimjang.mail.common.PaidPlansStatusView paidPlans() {
