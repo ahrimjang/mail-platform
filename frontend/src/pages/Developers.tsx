@@ -102,6 +102,62 @@ export default function Developers() {
             </table>
           </div>
 
+          <h3>초안 API — 메일 초안 만들기와 테스트 발송</h3>
+          <p>
+            내 스크립트나 배포 과정에서 메일 초안을 만들고 테스트 발송을 걸 수 있습니다.{" "}
+            <b>이 API 로는 실제 발송이 되지 않습니다.</b> 만든 초안은 콘솔의 승인 대기함에 올라가고, 사람이 확인하고 발송합니다.
+            인증은 <code>Authorization: Bearer &lt;API 키&gt;</code> 입니다. 키의 권한은 관리 → API 키에서 고릅니다.
+          </p>
+          <div className="op-card" style={{ overflowX: "auto", margin: "10px 0 0" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
+              <tbody>
+                <Row code name="GET /api/public/v1/account" desc="요금제, 이번 달 발송량·남은 양, 발송 가능 여부 — 조회 권한" />
+                <Row code name="GET /api/public/v1/lists" desc="리스트 목록과 구독자 수 — 조회 권한" />
+                <Row code name="POST /api/public/v1/emails" desc="메일 초안 저장 — 초안 권한" />
+                <Row code name="POST /api/public/v1/campaign-drafts" desc="캠페인 초안을 만들어 승인 대기함에 올림 — 초안 권한" />
+                <Row code name="POST /api/public/v1/campaign-drafts/{id}/test" desc="키 발급자의 가입 주소로 테스트 발송 — 초안 권한" />
+                <Row code name="GET /api/public/v1/campaigns" desc="최근 캠페인 목록 — 조회 권한" />
+                <Row code name="GET /api/public/v1/campaigns/{id}" desc="캠페인 상태와 결과 — 조회 권한" />
+              </tbody>
+            </table>
+          </div>
+          <p style={{ marginTop: 14 }}><b>메일 초안 만들기</b></p>
+          <pre style={CODE_STYLE}>{`curl -X POST https://outpacemail.com/api/public/v1/emails \\
+  -H "Authorization: Bearer $OUTPACE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "name": "12월 업데이트",
+    "subject": "다크 모드와 CSV 내보내기가 생겼습니다",
+    "markdown": "{{name}} 님, 안녕하세요.\\n\\n이번 달에 바뀐 것입니다.\\n\\n1. **다크 모드** — 설정 > 화면에서 켤 수 있습니다.\\n2. **CSV 내보내기**\\n\\n[써 보기](https://example.com/app)"
+  }'`}</pre>
+          <ul>
+            <li><code>name</code> — 관리용 이름(필수). <code>subject</code> — 메일 제목(필수).</li>
+            <li><code>markdown</code> 또는 <code>html</code> — 본문. 둘 중 하나(필수). 마크다운은 제목·문단·목록·링크·굵게·코드를 지원합니다.</li>
+            <li>수신거부 링크는 넣지 않습니다. 발송할 때 자동으로 들어갑니다.</li>
+            <li>변수는 <code>{"{{name}}"}</code>, <code>{"{{firstName}}"}</code>, <code>{"{{lastName}}"}</code>, <code>{"{{email}}"}</code> 을 쓸 수 있습니다.</li>
+            <li>응답의 <code>warnings</code> 에 본문 검사 결과가 담깁니다(예: 알 수 없는 변수).</li>
+          </ul>
+          <p><b>캠페인 초안 만들기와 테스트 발송</b></p>
+          <pre style={CODE_STYLE}>{`curl -X POST https://outpacemail.com/api/public/v1/campaign-drafts \\
+  -H "Authorization: Bearer $OUTPACE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"emailId": 12, "listId": 1}'
+
+curl -X POST https://outpacemail.com/api/public/v1/campaign-drafts/34/test \\
+  -H "Authorization: Bearer $OUTPACE_API_KEY"`}</pre>
+          <div className="op-card" style={{ overflow: "hidden", margin: "10px 0 0" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <tbody>
+                <Row code name="401" desc="키가 없거나 폐기된 키" />
+                <Row code name="403" desc="키에 이 작업의 권한이 없음" />
+                <Row code name="404" desc="없는 ID 이거나 내 워크스페이스의 것이 아님" />
+                <Row code name="409" desc="지금은 할 수 없음 — 사유가 본문에 담깁니다(가입 이메일 미인증 등)" />
+                <Row code name="400" desc="요청이 잘못됐거나 본문 검사에서 거부됨(스크립트·폼 요소 등) — 사유가 본문에 담깁니다" />
+                <Row code name="429" desc="호출 한도 초과(키당 분당 60회, 테스트 발송 시간당 10통)" />
+              </tbody>
+            </table>
+          </div>
+
           <h3>5. 웹사이트 폼 연동 (중요: 키는 서버에 두세요)</h3>
           <p>
             <b>API 키를 브라우저 코드에 직접 넣으면 안 됩니다</b> — 페이지 소스에서

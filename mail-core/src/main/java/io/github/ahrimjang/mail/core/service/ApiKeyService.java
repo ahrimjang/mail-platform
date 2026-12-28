@@ -86,6 +86,26 @@ public class ApiKeyService {
         return new Principal(key.id(), key.workspaceId(), key.name(), key.scopeList(), key.ownerUserId());
     }
 
+    /**
+     * 키만 확인한다(권한은 호출하는 쪽이 {@link #requireScope} 로 본다) — 공개 API 의 인증 필터가 쓴다.
+     * 키가 없거나 틀리거나 폐기됐으면 {@link InvalidApiKeyException}.
+     */
+    public Principal authenticateAny(String rawKey) {
+        if (rawKey == null || rawKey.isBlank()) {
+            throw new InvalidApiKeyException();
+        }
+        ApiKey key = keys.findActiveByHash(hash(rawKey.trim())).orElseThrow(InvalidApiKeyException::new);
+        keys.touchLastUsed(key.id(), Instant.now());
+        return new Principal(key.id(), key.workspaceId(), key.name(), key.scopeList(), key.ownerUserId());
+    }
+
+    /** 이 키에 권한 범위가 있는지 — 없으면 {@link ApiScopeDeniedException}(403). */
+    public void requireScope(Principal principal, String scope) {
+        if (!principal.scopes().contains(scope) || (SEND.equals(scope) && !sendScopeEnabled)) {
+            throw new ApiScopeDeniedException(scope);
+        }
+    }
+
     /** 호출 기록 — 인자 원문 대신 해시를 남긴다. 기록 실패가 호출을 깨지 않게 한다. */
     public void recordCall(Principal principal, String action, String argsSource, String outcome, Long campaignId) {
         try {

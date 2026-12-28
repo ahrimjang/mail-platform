@@ -230,6 +230,7 @@ services:
       APP_CLOSURE_GRACE_DAYS: ${APP_CLOSURE_GRACE_DAYS:-7}
       APP_RETENTION_MODE: ${APP_RETENTION_MODE:-dry-run}
       APP_RETENTION_EVENT_MONTHS: ${APP_RETENTION_EVENT_MONTHS:-13}
+      APP_RETENTION_API_AUDIT_MONTHS: ${APP_RETENTION_API_AUDIT_MONTHS:-6}
     depends_on:
       postgres:
         condition: service_healthy

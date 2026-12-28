@@ -75,6 +75,46 @@ public class DataRetentionService {
     public record Result(Mode mode, Instant cutoff, long eligibleEvents, long deletedEvents, long oldMessages) {
     }
 
+    /** API 키 호출 기록의 보존 기간(개월) — 구독 호출마다 한 줄씩 늘어나는 표라 따로 짧게 둔다. */
+    private int apiAuditMonths = 6;
+
+    @org.springframework.beans.factory.annotation.Value("${app.retention.api-audit-months:6}")
+    public void setApiAuditMonths(int apiAuditMonths) {
+        this.apiAuditMonths = apiAuditMonths;
+    }
+
+    /**
+     * 보존 기간이 지난 API 키 호출 기록을 정리한다 — 이벤트 정리와 같은 모드를 따른다
+     * (off 면 아무것도 안 함, dry-run 이면 세기만, delete 일 때만 지운다).
+     *
+     * @return 지운 건수(dry-run·off 는 0)
+     */
+    public long runApiAudit() {
+        if (mode == Mode.OFF) {
+            return 0;
+        }
+        int months = Math.max(1, apiAuditMonths);
+        Instant cutoff = ZonedDateTime.now(clock).minusMonths(months).toInstant();
+        long eligible = retention.countApiAuditBefore(cutoff);
+        if (mode == Mode.DRY_RUN) {
+            log.info("데이터 보존(모의 실행): {}개월보다 오래된 API 키 호출 기록 {}건이 삭제 대상입니다(삭제하지 않음).",
+                    months, eligible);
+            return 0;
+        }
+        long deleted = 0;
+        for (int i = 0; i < MAX_BATCHES; i++) {
+            int n = retention.deleteApiAuditBefore(cutoff, BATCH);
+            deleted += n;
+            if (n < BATCH) {
+                break;
+            }
+        }
+        if (deleted > 0) {
+            log.warn("데이터 보존: {}개월보다 오래된 API 키 호출 기록 {}건 삭제(대상 {}건)", months, deleted, eligible);
+        }
+        return deleted;
+    }
+
     /** 보존 기간이 지난 이벤트를 정리한다(모드에 따라 세기만 하거나 지운다). */
     public Result run() {
         // 보존 기간은 최소 1개월 — 0 이나 음수 설정으로 최근 데이터가 지워지지 않게 한다

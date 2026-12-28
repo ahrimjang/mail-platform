@@ -44,4 +44,22 @@ public class JdbcRetentionRepository implements RetentionRepository {
                 Long.class, Timestamp.from(before));
         return n == null ? 0 : n;
     }
+
+    @Override
+    public long countApiAuditBefore(Instant before) {
+        Long n = jdbc.queryForObject("select count(*) from api_key_audit where created_at < ?",
+                Long.class, Timestamp.from(before));
+        return n == null ? 0 : n;
+    }
+
+    @Override
+    public int deleteApiAuditBefore(Instant before, int batch) {
+        return jdbc.update("""
+                delete from api_key_audit
+                 where id in (select id from api_key_audit
+                               where created_at < ?
+                               order by created_at
+                               limit ?)
+                """, Timestamp.from(before), batch);
+    }
 }

@@ -13,4 +13,14 @@ public interface RetentionRepository {
 
     /** {@code before} 보다 오래된 발송 메시지 수 — 지금은 세기만 한다(삭제 대상 아님). */
     long countMessagesBefore(Instant before);
+
+    /** {@code before} 보다 오래된 API 키 호출 기록 수. */
+    default long countApiAuditBefore(Instant before) {
+        return 0;
+    }
+
+    /** 가장 오래된 것부터 최대 {@code batch}건의 API 키 호출 기록을 지우고 지운 수를 돌려준다. */
+    default int deleteApiAuditBefore(Instant before, int batch) {
+        return 0;
+    }
 }

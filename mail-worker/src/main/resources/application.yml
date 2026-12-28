@@ -125,4 +125,6 @@ app:
     # off = 아무것도 안 함 · dry-run = 지울 건수만 로그 · delete = 실제 삭제(되돌릴 수 없다).
     mode: ${APP_RETENTION_MODE:dry-run}
     event-months: ${APP_RETENTION_EVENT_MONTHS:13}
+    # API 키 호출 기록(api_key_audit)의 보존 기간 — 같은 mode 를 따른다
+    api-audit-months: ${APP_RETENTION_API_AUDIT_MONTHS:6}
     cron: ${APP_RETENTION_CRON:0 30 4 * * *}

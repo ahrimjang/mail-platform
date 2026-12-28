@@ -31,5 +31,6 @@ public class DataRetentionScheduler {
     @Scheduled(cron = "${app.retention.cron:0 30 4 * * *}")
     public void run() {
         retention.run();
+        retention.runApiAudit();
     }
 }
