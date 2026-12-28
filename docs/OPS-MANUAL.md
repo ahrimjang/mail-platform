@@ -69,6 +69,22 @@ SSH 키와 Origin 인증서 사본은 PC `C:\Users\user\.ssh\`. **어느 것도 
   뜻**이니 워커 로그의 `복구:` WARN 으로 원인을 본다. 스위퍼 자체는 상태를 새로 만들지
   않고 재발행만 하므로 오탐이어도 발송 결과는 바뀌지 않는다(중복 잡은 claim 에서 진다).
 
+### 공개 페이지 방문 수 보기 (2026-12-28)
+
+프론트(nginx) 컨테이너의 접속 기록을 날짜·경로·유입 경로(`?ref=`)별로 센다. 새로 수집하는 것은 없고, 접속 주소는 읽지도 출력하지도 않는다.
+
+```bash
+bash ~/mail-platform/docs/ops/visit-stats.sh        # 남아 있는 기록 전부
+bash ~/mail-platform/docs/ops/visit-stats.sh 14d    # 최근 14일
+```
+
+- 칸의 수는 `사람/전체` **요청 수**다(순방문자 아님). "사람"은 사용자 에이전트가 봇·수집기·점검 도구로 보이는 것을 뺀 수 — 완전히 걸러지지는 않으니 자릿수(수십·수백·수천)만 본다.
+- 세는 경로: `/`, `/makers`, `/pricing`, `/pricing/calculator`, `/guide/*`, `/tools/*`, `/developers`, `/signup`. 응답이 200·304 인 GET 만.
+- **맨 위의 "기록 범위"를 먼저 본다.** 접속 기록은 컨테이너 로그에만 있다(nginx 기본 설정 — 파일로 따로 남기지 않는다). 그래서 **프론트 컨테이너가 다시 만들어지면 그 전 기록은 사라진다** — 프론트가 바뀐 배포마다 그렇다. 며칠에 한 번 배포하는 동안에는 "마지막 프론트 배포 이후"의 수만 볼 수 있다.
+- 기간을 이어서 보려면 배포 전에 한 번 돌려 결과를 남겨 둔다: `bash ~/mail-platform/docs/ops/visit-stats.sh >> ~/visit-stats.log`.
+- 반대로 배포가 오래 없으면 컨테이너 로그가 계속 쌓인다(로그 크기 상한 설정이 compose 에 없다 — 서버의 Docker 기본 설정을 따른다). 디스크가 걱정되면 `docker inspect --format '{{.LogPath}}' mail-platform-prod-front-1 | xargs sudo ls -lh` 로 크기를 본다.
+- 접속 기록을 배포와 무관하게 보관하거나 크기 상한을 두는 것은 디스크·보관 기간에 관한 결정이라 따로 정한다(아직 하지 않았다).
+
 ## 3. 배포
 
 **master 에 푸시하면 배포된다**([deploy.yml](../.github/workflows/deploy.yml)). GitHub 러너가 이미지 3종
