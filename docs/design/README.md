@@ -24,7 +24,7 @@ Outpace 를 쓰는 사람은 메일 담당자가 아니다. 모임 총무, 소�
 | [COMPONENTS.md](COMPONENTS.md) | 컴포넌트 목록 — 변형·상태·쓰는 곳·구현 위치·정리할 점 | 컴포넌트가 생기거나 바뀔 때 |
 | [PATTERNS.md](PATTERNS.md) | 화면 패턴과 문구 규칙 | 새 종류의 화면이 생길 때 |
 | [FUNNEL-REVIEW.md](FUNNEL-REVIEW.md) | 가입에서 첫 발송까지 두 경로의 화면별 검토(검증 기간의 기준) | 경로의 화면이 바뀔 때 |
-| [TOOL-PAGE.md](TOOL-PAGE.md) | 무료 도구 페이지와 `/tools` 모음의 틀 — 구역 순서, 입력·결과 규격, 고지 위치, 접근성 | 도구의 종류가 늘 때 |
+| [TOOL-PAGE.md](TOOL-PAGE.md) | 무료 도구 페이지와 `/tools` 모음의 틀 — 구역 순서, 입력·결과 규격, 고지 위치, 접근성. 기준 사례는 메일 명단 정리기 | 도구의 종류가 늘 때 |
 | [BACKLOG-design.md](BACKLOG-design.md) | 개발자가 착수할 개선 항목(D-UI 번호) | 항목이 끝나거나 생길 때마다 |
 | `AUDIT-YYYY-MM.md` | 그 시점의 전체 검토. 지난 검토는 고치지 않고 새 파일을 만든다 | 분기에 한 번 또는 큰 개편 뒤 |
 | `assets/` | 문서가 가리키는 견본 그림(아이콘 원본 등). 직접 그린 것만 둔다 | 견본이 생길 때 |
