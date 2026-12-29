@@ -42,7 +42,7 @@ export default function GoogleSignInButton({ onError }: Props) {
               return;
             }
             clearSignupRef();
-            login(data.token, data.email, data.role, data.workspaceName);
+            login(data.token, data.email, data.role, data.workspaceName, data.displayName);
             nav("/", { replace: true });
           } catch {
             onError("Google 로그인에 실패했습니다.");

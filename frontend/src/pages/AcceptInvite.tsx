@@ -41,7 +41,7 @@ export default function AcceptInvite() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        login(data.token, data.email, data.role, data.workspaceName);
+        login(data.token, data.email, data.role, data.workspaceName, data.displayName);
         nav("/", { replace: true });
         return;
       }

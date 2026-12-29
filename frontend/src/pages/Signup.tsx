@@ -81,7 +81,7 @@ export default function Signup() {
         return;
       }
       clearSignupRef();
-      login(data.token, data.email, data.role, data.workspaceName);
+      login(data.token, data.email, data.role, data.workspaceName, data.displayName);
       nav("/", { replace: true });
     } catch {
       setError("계정 생성에 실패했습니다.");

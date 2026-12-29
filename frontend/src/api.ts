@@ -18,6 +18,7 @@ export async function api(path: string, init?: RequestInit): Promise<Response> {
     localStorage.removeItem("mail.email");
     localStorage.removeItem("mail.role");
     localStorage.removeItem("mail.workspace");
+    localStorage.removeItem("mail.name");
     location.reload();
     throw new Error("unauthorized");
   }

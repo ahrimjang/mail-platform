@@ -10,6 +10,7 @@
  * (public/robots.txt 의 Disallow 와 짝).
  */
 import { useEffect } from "react";
+import { useAuth } from "./outpace/auth";
 import { useLocation } from "react-router-dom";
 import { GUIDES, PUBLISHED_GUIDE_PAGES, guidePath } from "./content/guides";
 
@@ -98,8 +99,11 @@ function setCanonical(url: string) {
 
 export function useSeo() {
   const { pathname } = useLocation();
+  const { token } = useAuth();
   useEffect(() => {
-    const page = PUBLIC_PAGES[pathname];
+    // "/" 는 로그인하면 대시보드다 — 탭 제목이 랜딩 문구로 남지 않게 콘솔로 본다
+    const loggedInHome = pathname === "/" && !!token;
+    const page = loggedInHome ? undefined : PUBLIC_PAGES[pathname];
     // 공개 보류 중인 가이드 글은 제목만 제 것을 쓰고 색인은 막는다
     const hiddenGuide = GUIDES.find((g) => !g.published && guidePath(g.slug) === pathname);
     const title = page ? page.title : hiddenGuide ? hiddenGuide.title : `${SITE_NAME} 콘솔`;
@@ -128,5 +132,5 @@ export function useSeo() {
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", OG_IMAGE);
-  }, [pathname]);
+  }, [pathname, token]);
 }

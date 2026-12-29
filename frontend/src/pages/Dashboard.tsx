@@ -125,7 +125,7 @@ function Onboarding({ steps, onGo }: { steps: Step[]; onGo: (to: string) => void
 
 export default function Dashboard() {
   const nav = useNavigate();
-  const { email, role, workspaceName } = useAuth();
+  const { email, role, workspaceName, displayName } = useAuth();
   const [campaigns, setCampaigns] = useState<CampaignView[]>([]);
   const [stats, setStats] = useState<DashboardView | null>(null);
   const [, setLoaded] = useState(false);   // 첫 로드 완료 신호 (현재 표시엔 미사용)
@@ -235,10 +235,12 @@ export default function Dashboard() {
     .filter((c) => c.status !== "DRAFT") // drafts live on the campaigns page's 임시 tab
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 6);
-  const name = (email?.split("@")[0] || "회원");
+  const localPart = (email?.split("@")[0] || "회원");
+  // 인사말은 가입 때 적은 이름으로 — 없으면(이름이 저장되기 전의 세션) 이메일 앞부분
+  const name = displayName || localPart;
   // 구글 즉석 가입은 회사명을 묻지 않고 "<로컬파트> 워크스페이스"로 자동 생성한다.
   // 그대로 두면 콘솔 곳곳에 어설픈 이름이 남으므로 ADMIN 에게 한 번 짚어준다.
-  const autoNamedWorkspace = !!workspaceName && workspaceName === `${name} 워크스페이스`;
+  const autoNamedWorkspace = !!workspaceName && workspaceName === `${localPart} 워크스페이스`;
   const hasSent = campaigns.length > 0 || (stats?.daily ?? []).some((d) => d.sent > 0);
 
   /* 첫 발송 체크리스트 — 준비물이 다 갖춰지면 사라진다. 재료가 아직 안 왔으면
@@ -292,7 +294,10 @@ export default function Dashboard() {
   const defaultSteps: Step[] | null = emailCount === null || preflight === null || stats === null ? null : [
     {
       label: "가입 이메일 인증",
-      hint: "받은편지함의 인증 메일을 확인해주세요 — 화면 위 배너에서 다시 받을 수 있어요",
+      // 인증을 마친 뒤에도 "확인해주세요"가 남으면 아직 할 일이 있는 것처럼 읽힌다
+      hint: preflight.emailVerified
+        ? "인증을 마쳤어요"
+        : "받은편지함의 인증 메일을 확인해주세요 — 화면 위 배너에서 다시 받을 수 있어요",
       done: preflight.emailVerified,
       to: "",
       cta: "",

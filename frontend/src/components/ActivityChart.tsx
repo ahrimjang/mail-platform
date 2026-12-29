@@ -18,7 +18,9 @@ export default function ActivityChart({ daily }: { daily: DashboardDay[] }) {
   const rawMax = Math.max(1, ...daily.map((d) => d.sent));
   // Snap the axis top to a round number so gridline labels stay readable.
   const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
-  const yMax = Math.ceil(rawMax / mag) * mag;
+  // 가운데 눈금(절반)이 정수가 되도록 홀수 꼭대기는 하나 올린다 — 1이면 0·1·1, 5면 0·3·5 로 찍히던 것을 막는다
+  const top = Math.ceil(rawMax / mag) * mag;
+  const yMax = top % 2 === 1 ? top + 1 : top;
 
   const x = (i: number) => PAD_L + i * slot + slot / 2;
   const y = (v: number) => PAD_T + innerH * (1 - v / yMax);
