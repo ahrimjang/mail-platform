@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import Portal from "../components/Portal";
@@ -91,7 +91,9 @@ function AddContactModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function save() {
+  async function save(e?: FormEvent) {
+    e?.preventDefault();
+    if (saving) return;
     if (!email.trim()) { setError("이메일을 입력해 주세요."); return; }
     setSaving(true);
     setError(null);
@@ -120,12 +122,13 @@ function AddContactModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
   return (
     <Portal>
     <div className="op-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="op-modal">
+      {/* form 으로 감싸 Enter 로도 추가된다. noValidate — 안내는 서버 문구로 통일(브라우저 말풍선 대신) */}
+      <form className="op-modal" onSubmit={save} noValidate>
         <h3>수신자 추가</h3>
         <p className="op-modal-sub">이메일 주소는 수신자마다 하나씩, 중복 없이 등록됩니다.</p>
         <label className="op-field">
           <span className="op-flabel">이메일</span>
-          <input className="op-input" type="email" placeholder="hello@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="op-input" type="email" autoFocus placeholder="hello@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <div className="op-grid2">
           <label className="op-field">
@@ -139,10 +142,10 @@ function AddContactModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
         </div>
         {error && <div className="op-modal-error">{error}</div>}
         <div className="op-modal-foot">
-          <button className="op-btn op-btn-sm op-btn-ghost" onClick={onClose}>취소</button>
-          <button className="op-btn op-btn-sm" disabled={saving} onClick={save}>{saving ? "저장 중…" : "추가"}</button>
+          <button type="button" className="op-btn op-btn-sm op-btn-ghost" onClick={onClose}>취소</button>
+          <button type="submit" className="op-btn op-btn-sm" disabled={saving}>{saving ? "저장 중…" : "추가"}</button>
         </div>
-      </div>
+      </form>
     </div>
     </Portal>
   );

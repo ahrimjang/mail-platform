@@ -55,14 +55,21 @@ public class ContactService {
     }
 
     public ContactView create(ContactRequest request) {
-        if (request.email() == null || !request.email().contains("@")) {
-            throw new IllegalArgumentException("valid email is required");
+        String email = request.email() == null ? "" : request.email().trim();
+        // CSV 가져오기와 같은 판정을 한 명씩 추가할 때도 건다 — 오타 주소가 조용히 들어가면
+        // 첫 발송에서 반송으로 돌아오고, 반송은 사후에 되돌릴 수 없다.
+        EmailAddressValidator.Verdict verdict = EmailAddressValidator.check(email);
+        if (verdict != EmailAddressValidator.Verdict.OK) {
+            String suggestion = EmailAddressValidator.suggestionFor(email);
+            throw new IllegalArgumentException(suggestion == null
+                    ? reasonOf(verdict) + "."
+                    : reasonOf(verdict) + ". 혹시 " + suggestion + " 인가요?");
         }
-        if (contacts.existsByWorkspaceAndEmail(ctx.currentWorkspaceId(), request.email())) {
-            throw new IllegalStateException("contact already exists: " + request.email());
+        if (contacts.existsByWorkspaceAndEmail(ctx.currentWorkspaceId(), email)) {
+            throw new IllegalStateException("이미 등록된 주소예요: " + email);
         }
         planLimits.assertContactsAddable(ctx.currentWorkspaceId(), 1);
-        Contact contact = Contact.of(request.email(), request.firstName(), request.lastName(), request.attributes());
+        Contact contact = Contact.of(email, request.firstName(), request.lastName(), request.attributes());
         contact.setWorkspaceId(ctx.currentWorkspaceId());
         // Consent provenance: an operator typed this address in by hand.
         contact.setConsentSource("MANUAL");

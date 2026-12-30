@@ -105,6 +105,34 @@ class ContactServiceTest {
     }
 
     @Test
+    void create_rejectsTypoDomainAndSuggestsTheFix() {
+        // CSV 가져오기와 같은 판정 — 한 명씩 추가할 때도 오타 주소는 받지 않고 고칠 후보를 알려 준다
+        assertThatThrownBy(() -> service.create(new ContactRequest("lee@gmial.com", null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("오타")
+                .hasMessageContaining("lee@gmail.com");
+        verify(contacts, never()).save(any());
+    }
+
+    @Test
+    void create_rejectsTestDomain() {
+        assertThatThrownBy(() -> service.create(new ContactRequest("kim@test.com", null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("배달되지 않아요");
+        verify(contacts, never()).save(any());
+    }
+
+    @Test
+    void create_trimsSurroundingSpaces() {
+        stubSaveAssignsIds();
+        when(contacts.existsByWorkspaceAndEmail(WS, "a@b.com")).thenReturn(false);
+
+        ContactView view = service.create(new ContactRequest("  a@b.com ", null, null, null));
+
+        assertThat(view.email()).isEqualTo("a@b.com");
+    }
+
+    @Test
     void create_rejectsExistingEmail() {
         when(contacts.existsByWorkspaceAndEmail(WS, "dup@b.com")).thenReturn(true);
 
